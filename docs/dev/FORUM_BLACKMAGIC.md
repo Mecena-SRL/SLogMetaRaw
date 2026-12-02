@@ -9,6 +9,9 @@ le bozze qui sotto vanno riviste e postate a mano. La ricerca web è parziale (n
 | FX30 in MP4 senza controlli RAW; workaround: transcodifica in XAVC-I MXF con Catalyst Browse | <https://forum.blackmagicdesign.com/viewtopic.php?p=1148411> e <https://forum.blackmagicdesign.com/viewtopic.php?p=1148309> |
 | Problemi con la funzione RAW per XAVC-I dell'FX30 | <https://forum.blackmagicdesign.com/viewtopic.php?p=1010692> |
 | Importazione XAVC HS 4K | <https://forum.blackmagicdesign.com/viewtopic.php?p=1148472> |
+| FX30 in Resolve Studio 20: file come raw? (trovato il 2 dicembre, da ricerca web) | <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=221702> |
+| Best practices per XAVC HS 4K (2 dicembre) | <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=221764> |
+| EI Cine di Sony negli XAVC in 18.6 (2 dicembre) | <https://forum.blackmagicdesign.com/viewtopic.php?t=191095&p=995704> |
 | Metadata Sony FX9 / a7S III | <https://forum.blackmagicdesign.com/viewtopic.php?p=651616> e <https://forum.blackmagicdesign.com/viewtopic.php?p=760663> |
 | Importazione metadata (strumento esterno) | <https://forum.blackmagicdesign.com/viewtopic.php?p=709845> |
 
