@@ -30,3 +30,15 @@ XAVC-I in MXF; gli MP4 di FX30/FX3/a7S III non li ricevono. Le soluzioni citate 
 > Also useful in the scripting API: an editable per-clip "As Shot" white balance/ISO and a way to attach OpenFX defaults.
 
 Nota: la bozza non promette che Blackmagic integri il codice (GPL-3: la licenza va rispettata in caso di riuso).
+
+## Ricerca del 3 dicembre (ancora nessun post inviato)
+Altri thread pertinenti, da citare con la stessa bozza (sintesi dai post degli utenti, non verificata da Blackmagic):
+- FX30 in Resolve Studio 20, controlli RAW: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=221702>
+- Controlli RAW per XAVC-I dell'FX30: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=194515>
+- A7S III XAVC S-I: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=188894>
+- Sony FX9/a7S III metadata: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=118396>
+- FX6 Cine EI S-Log3 a ISO base: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=236204>
+- Metadata in Resolve vs Catalyst Browse: gli utenti riportano che negli MP4 manca ad esempio il Kelvin impostato in camera
+  (presente nell'MXF). È esattamente ciò che il plugin legge dai metadata non-real-time.
+Il suggerimento a Blackmagic (lettura nativa dei metadata MP4) resta la bozza «richiesta a Blackmagic» qui sopra; va inviata
+a mano dal forum o dal modulo di feedback (serve un account).
