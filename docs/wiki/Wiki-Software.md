@@ -46,7 +46,7 @@ Original files are **never modified**: no transcoding, no rewrapping.
 
 ## 2. Install
 
-1. Download `SLogMetaRaw-3.0.0.dmg` from [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) and open it.
+1. Download `SLogMetaRaw-4.4.0.dmg` from [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) and open it.
 
    ![The DMG window](images/01-dmg.png)
 
@@ -146,7 +146,7 @@ The node is **pointwise**: each pixel depends only on itself. It never makes hal
 
 | Control | What it does |
 |---|---|
-| **Version** (top) | Shows `v3.2.0`. Once a day it asks GitHub for the latest release; if there is one it reads **🟢 v3.2.0 → 3.x.y** and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). It never installs anything itself. |
+| **Version** (top) | Shows `v4.4.0`. Once a day it asks GitHub for the latest release; if there is one it reads **🟢 v4.4.0 → 4.x.y** and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). It never installs anything itself. |
 | **Camera** · **Rileggi metadata** (re-read) | The camera that was read. *Rileggi* re-reads the clip, resets every control to the camera values and writes the clip's metadata into the Media Pool. Answers within ~2 s. |
 | **Ripresa** (shot) · **Decodifica** | *Clip* lets you change the controls; *Camera metadata* locks them to the shot values |
 | **Bilanciamento** (balance) · **Temperatura** · **Tint** | As shot or a preset. Bradford chromatic adaptation in linear light, from the white the camera recorded |
@@ -436,7 +436,7 @@ Leave Color Space/Gamma on **Timeline** in the main node. Enable the script's *A
 
 ## 12. Updates and privacy
 
-- The **nodes** ask GitHub for the latest release at most once a day, in the background. The request carries only the version (`User-Agent: SLogMetaRaw/3.0.0`).
+- The **nodes** ask GitHub for the latest release at most once a day, in the background. The request carries only the version (`User-Agent: SLogMetaRaw/4.4.0`).
 - The **script** checks only when you click its version.
 - A click only opens a download link from this project's GitHub releases. Nothing is installed without you.
 

@@ -33,3 +33,36 @@ XAVC-I in MXF; gli MP4 di FX30/FX3/a7S III non li ricevono. Le soluzioni citate 
 > Also useful in the scripting API: an editable per-clip "As Shot" white balance/ISO and a way to attach OpenFX defaults.
 
 Nota: la bozza non promette che Blackmagic integri il codice (GPL-3: la licenza va rispettata in caso di riuso).
+
+## Ricerca del 3 dicembre (ancora nessun post inviato)
+Altri thread pertinenti, da citare con la stessa bozza (sintesi dai post degli utenti, non verificata da Blackmagic; gli
+indirizzi con `t=` vengono da una ricerca precedente e non sono stati riaperti il 7 dicembre):
+- FX30 in Resolve Studio 20, controlli RAW: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=221702>
+- Controlli RAW per XAVC-I dell'FX30: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=194515>
+- A7S III XAVC S-I: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=188894>
+- Sony FX9/a7S III metadata: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=118396>
+- FX6 Cine EI S-Log3 a ISO base: <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=236204>
+- Metadata in Resolve vs Catalyst Browse: gli utenti riportano che negli MP4 manca ad esempio il Kelvin impostato in camera
+  (presente nell'MXF). È esattamente ciò che il plugin legge dai metadata non-real-time.
+
+## Ricerca del 7 dicembre (ancora nessun post inviato)
+Ricerca web (nessun accesso diretto al forum). Nessun thread datato 2026 trovato; i risultati sono quelli già elencati
+sopra (p=1148411, 1148309, 1010692, 651616, 760663, 709845) più:
+- Importing Metadata (continuazione): <https://forum.blackmagicdesign.com/viewtopic.php?p=710579>
+- Gyro dei Venice: <https://forum.blackmagicdesign.com/viewtopic.php?p=829836> e <https://forum.blackmagicdesign.com/viewtopic.php?p=760304>
+  (un utente elenca Venice, FX9, FX6, FX3, a7S III, a7C e ZV-1 come camere che registrano il gyro; riguarda Catalyst
+  Browse, non i controlli RAW. Interessa il nodo Stabilize.)
+
+Cosa dicono i post (riportato, **non verificato**):
+- Il requisito per i controlli RAW è contestato: un utente li lega a Cine EI + XAVC-I + MXF (FX6/FX9, non FX30/FX3/a7S III);
+  un altro risponde che sull'FX30 funzionano sia in Cine EI sia in Flex ISO dopo la ricodifica in XAVC-I MXF con Catalyst
+  Browse. Sull'a7S III la ricodifica ha dato metadata mancanti.
+- Lo spiegano col contenitore: l'MXF porta più metadata dell'MP4. Il plugin legge invece i metadata non-real-time dell'MP4
+  senza ricodificare: è la differenza da dire, senza promettere i controlli RAW di Resolve.
+
+Cosa fare, a mano (serve un account Blackmagic; inviare testo a un servizio esterno non è stato fatto):
+1. Postare la «Bozza di risposta» nei thread FX30/FX3 in MP4 più recenti (p=1148411, 1148309), con la dichiarazione di
+   interesse già nella bozza. Una risposta per thread, non in massa.
+2. Inviare la «Bozza di richiesta a Blackmagic» dal modulo di feedback di Resolve o nella sezione feature request del forum.
+   Sul riuso del codice: la GPL-3 va rispettata; l'invito è a usarlo come specifica.
+Tracciamento: issue dedicata (vedi #35 per la wiki, stessa logica di «lavoro che richiede una persona»).
