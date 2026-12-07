@@ -146,7 +146,7 @@ O nó é **pontual**: cada pixel depende só de si mesmo. Nunca cria halos, e o 
 
 | Controle | O que faz |
 |---|---|
-| **Versão** (no topo) | Mostra `v3.2.0`. Uma vez por dia pergunta ao GitHub pela última release; se houver uma, mostra **🟢 v3.2.0 → 3.x.y** e um clique abre o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho. |
+| **Versão** (no topo) | Mostra `v4.4.0`. Uma vez por dia pergunta ao GitHub pela última release; se houver uma, mostra **🟢 v4.4.0 → 4.x.y** e um clique abre o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho. |
 | **Camera** · **Rileggi metadata** (reler) | A câmera que foi lida. *Rileggi* relê o clipe, devolve cada controle aos valores da câmera e grava os metadados do clipe no Media Pool. Responde em cerca de 2 s. |
 | **Ripresa** (gravação) · **Decodifica** | *Clip* permite mudar os controles; *Camera metadata* trava-os nos valores de gravação |
 | **Bilanciamento** (balanço) · **Temperatura** · **Tint** | As shot ou um preset. Adaptação cromática Bradford em luz linear, a partir do branco registrado pela câmera |
@@ -431,7 +431,7 @@ Deixe Color Space/Gamma em **Timeline** no nó principal. Ative o *Definir tamb�
 
 ## 12. Atualizações e privacidade
 
-- Os **nós** perguntam ao GitHub pela última release no máximo uma vez por dia, em segundo plano. A requisição leva só a versão (`User-Agent: SLogMetaRaw/3.0.0`).
+- Os **nós** perguntam ao GitHub pela última release no máximo uma vez por dia, em segundo plano. A requisição leva só a versão (`User-Agent: SLogMetaRaw/4.4.0`).
 - O **script** só consulta quando você clica na versão dele.
 - Um clique apenas abre um link de download das releases do GitHub deste projeto. Nada é instalado sem você.
 

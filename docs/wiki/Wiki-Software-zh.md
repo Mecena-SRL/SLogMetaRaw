@@ -145,7 +145,7 @@ Log MetaRaw  →  Log MetaRaw Creative  →  其余调色  →  输出 CST / LUT
 
 | 控件 | 作用 |
 |---|---|
-| **版本**（顶部） | 显示 `v3.2.0`。每天最多向 GitHub 查询一次最新版本；如果有新版本，会显示 **🟢 v3.2.0 → 3.x.y**，点击会打开适合你系统的安装程序下载页面（`.dmg`、`.exe`、`.deb`/`.rpm`/`.run`）。它自己从不安装任何东西。 |
+| **版本**（顶部） | 显示 `v4.4.0`。每天最多向 GitHub 查询一次最新版本；如果有新版本，会显示 **🟢 v4.4.0 → 4.x.y**，点击会打开适合你系统的安装程序下载页面（`.dmg`、`.exe`、`.deb`/`.rpm`/`.run`）。它自己从不安装任何东西。 |
 | **Camera** · **Rileggi metadata**（重新读取） | 读取到的摄影机。*Rileggi* 会重新读取片段，把所有控件恢复为摄影机数值，并把该片段的元数据写入媒体池。约 2 秒内响应。 |
 | **Ripresa**（拍摄）· **Decodifica** | *Clip* 可以修改控件；*Camera metadata* 把控件锁定为拍摄时的数值 |
 | **Bilanciamento**（平衡）· **Temperatura** · **Tint** | As shot 或预设。在线性光中做 Bradford 色适应，基于相机记录的白点 |
@@ -396,7 +396,7 @@ Log MetaRaw          Color Space/Gamma: Timeline
 
 ## 12. 更新与隐私
 
-- **节点**每天最多向 GitHub 查询一次最新版本，在后台进行。请求中只包含版本号（`User-Agent: SLogMetaRaw/3.0.0`）。
+- **节点**每天最多向 GitHub 查询一次最新版本，在后台进行。请求中只包含版本号（`User-Agent: SLogMetaRaw/4.4.0`）。
 - **脚本**只在你点击其版本号时才检查。
 - 点击只会打开本项目 GitHub 发布页中的下载链接。未经你的操作，不会安装任何东西。
 
