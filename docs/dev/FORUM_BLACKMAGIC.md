@@ -33,3 +33,12 @@ XAVC-I in MXF; gli MP4 di FX30/FX3/a7S III non li ricevono. Le soluzioni citate 
 > Also useful in the scripting API: an editable per-clip "As Shot" white balance/ISO and a way to attach OpenFX defaults.
 
 Nota: la bozza non promette che Blackmagic integri il codice (GPL-3: la licenza va rispettata in caso di riuso).
+
+## Ricerca dell'8 dicembre 2026
+Nessun thread nuovo del 2026 con metadata Sony negli MP4; nessun testo inviato. Thread recenti toccati dalla ricerca,
+da leggere prima di rispondere (fonti: post di utenti, non verificati da Blackmagic):
+- <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=229317> (grading di footage log)
+- <https://forum.blackmagicdesign.com/viewtopic.php?f=21&t=229790> (S-Log3 registrato su Video Assist 12G: controlli ISO/WB grigi perché non è raw)
+- <https://forum.blackmagicdesign.com/viewtopic.php?f=2&t=229527> (Video Assist FX3, ProRes RAW)
+Conferma di quanto sopra: i controlli RAW Sony si attivano solo per XAVC-I MXF; per gli MP4 la soluzione citata resta Catalyst Browse.
+Il thread dei ProRes da registratore esterno (t=229790) è pertinente alla #7 (copia metadata per timecode).
