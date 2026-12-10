@@ -51,3 +51,18 @@ letture per fotogramma a 2000 Hz; FX30 MP4 25p, 80): accelerometro a riposo 0,99
 
 La lettura dei metadata della Osmo Action 4 la sistema un altro thread. Per i dati di movimento basta mecena-clipdb:
 va controllata una clip reale della Action 4.
+
+## Lettura una volta sola (dicembre 2026)
+
+- Ordine di lettura di Stabilize: MecenaClipDB, poi l'originale. Una voce con lo stesso percorso ma dimensione diversa
+  dal file raggiungibile è considerata vecchia (`find_by_media`). Offline vale la voce del database.
+- Ciò che Stabilize legge dall'originale va nel database (`clipdb::remember`, un thread per percorso e per sessione).
+  L'estrazione (`clipdb::scan_file`, prima nel binario `mecena-clipdb`) carica il file con lo stesso percorso usato dal
+  plugin, così il parser riusa la cache del processo (`cache-gyro-metadata`): misurato su C005C072 (FX6 MXF, 52 MB)
+  0,3 MB letti e 31 ms, contro 26,5 MB della prima lettura. Caricare il progetto dal database non legge l'originale.
+- Un'istanza che non ha potuto caricare dati ricontrolla il database a ogni render (`clip_db_missing`).
+- `index.json` ha un solo scrittore alla volta: `index.lock` in Rust (`update_index`) e nello script «Mecena ClipDB».
+- Non fatto: velocizzare il parser stesso. Per le MXF Sony telemetry-parser legge 128 KiB per fotogramma e, per il
+  riconoscimento del formato, fino a 60 MB fra inizio e fine file; sono nel crate esterno e richiedono una patch come
+  quelle del core.
+

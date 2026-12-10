@@ -9,6 +9,13 @@
   C12) sono disegnati sul corpo e si cambiano con un clic. Disegni originali dalla sagoma di ogni tipo, senza marchi.
   La finestra di *Ripresa* è più larga e più alta per farci stare il microfono.
 - **Audio, Perfectone EP 6**: il selettore MESURE non copre più la targhetta.
+- **Stabilize, dati movimento letti una volta sola**: Stabilize cerca prima la clip in MecenaClipDB (scritto dallo
+  script con *Acquisizione profonda* o da `mecena-clipdb`) e legge l'originale solo se la clip manca o se il file è
+  cambiato (stessa cartella e stesso nome, dimensione diversa). Quello che legge dall'originale lo salva nel database in
+  background, senza rileggere il file: la prossima istanza, il prossimo avvio di Resolve e lo script lo trovano pronto.
+  Un'istanza rimasta senza dati (originale offline, proxy) ricontrolla il database a ogni render, quindi basta lanciare
+  lo script dopo aver messo l'effetto. Su una clip FX6 MXF di prova la lettura dal database non tocca l'originale,
+  quella dal file ne legge circa metà. Script, strumento e plugin non si sovrascrivono più l'indice a vicenda.
 
 ## Log MetaRaw 4.4.0
 

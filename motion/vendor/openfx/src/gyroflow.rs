@@ -128,6 +128,9 @@ struct InstanceData {
     /// The clip from the clip database (`clipdb`) the instance renders with, and what it was looked up for
     clip_db: Option<clipdb::Resolved>,
     clip_db_key: String,
+    /// The last render had no motion data to load (an offline original or a proxy not in a database yet): the database
+    /// is looked up again, the script may have scanned the clip since
+    clip_db_missing: bool,
 }
 
 impl InstanceData {
@@ -193,7 +196,7 @@ impl Execute for GyroflowPlugin {
                     } else if project_path.is_empty() {
                         let range = instance_data.source_clip.get_frame_range().ok().map(|r| (r.min, r.max));
                         clipdb::resolve_timeline(time, range)
-                    } else if instance_data.clip_db_key == key {
+                    } else if instance_data.clip_db_key == key && (instance_data.clip_db.is_some() || !instance_data.clip_db_missing) {
                         instance_data.clip_db.clone()
                     } else {
                         clipdb::resolve_media(&project_path)
@@ -223,7 +226,16 @@ impl Execute for GyroflowPlugin {
 
                 let output_rect: RectI = output_image.get_region_of_definition()?;
 
-                let stab = instance_data.stab_manager(&self.gyroflow_plugin.manager_cache, output_rect, false)?;
+                let stab = instance_data.stab_manager(&self.gyroflow_plugin.manager_cache, output_rect, false);
+                instance_data.clip_db_missing = stab.is_err();
+                let stab = stab?;
+                // Read from the original: saved to the database, so it is not read again
+                if use_clip_db && instance_data.clip_db.is_none() {
+                    let path = instance_data.params.get_string(Params::ProjectPath).unwrap_or_default();
+                    if !path.ends_with(".gyroflow") && !stab.gyro.read().quaternions.is_empty() {
+                        clipdb::remember(&path);
+                    }
+                }
 
                 if !instance_data.supports_output_size {
                     let _ = instance_data.params.output_width.set_enabled(false);
@@ -490,6 +502,7 @@ impl Execute for GyroflowPlugin {
                     file_path: None,
                     clip_db: None,
                     clip_db_key: String::new(),
+                    clip_db_missing: false,
                     params: ParamHandler {
                         instance_id:              param_set.parameter("InstanceId")?,
                         project_data:             param_set.parameter("ProjectData")?,
