@@ -40,6 +40,8 @@ p=root/'vendor/openfx/Cargo.lock'
 p.write_text(''.join(l for l in p.read_text().splitlines(True) if not l.startswith('source = "git+https://github.com/gyroflow/gyroflow.git?rev=a298bec#')))
 PYCORE
 cargo build --locked --release --manifest-path "$src/vendor/openfx/Cargo.toml"
+# Database delle clip: ricerca, voci vecchie, scritture concorrenti
+cargo test --locked --release --manifest-path "$src/vendor/openfx/Cargo.toml" -p gyroflow-plugin-base clipdb
 bundle="$target_dir/MecenaMotion.ofx.bundle"
 bin="$bundle/Contents/MacOS/MecenaMotion.ofx"
 mkdir -p "$(dirname "$bin")" "$bundle/Contents/Resources"

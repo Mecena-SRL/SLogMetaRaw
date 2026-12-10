@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 BUNDLE_BIN = "/Library/OFX/Plugins/MecenaMotion.ofx.bundle/Contents/Resources/mecena-clipdb"
 FORMAT = "mecena-clipdb-timeline"
@@ -117,8 +118,36 @@ def load_index(db):
         return None
 
 
+class index_lock(object):
+    """Un solo scrittore alla volta su index.json, come mecena-clipdb e Stabilize (`IndexLock` in clipdb.rs):
+    index.lock creato in esclusiva; uno rimasto da un processo interrotto scade dopo due minuti."""
+
+    def __init__(self, db):
+        self.path = os.path.join(db, "index.lock")
+
+    def __enter__(self):
+        for _ in range(1500):
+            try:
+                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(self.path) > 120:
+                        os.remove(self.path)
+                except OSError:
+                    pass
+                time.sleep(0.02)
+        raise OSError("index.lock occupato")
+
+    def __exit__(self, *exc):
+        try:
+            os.remove(self.path)
+        except OSError:
+            pass
+
+
 def save_index(db, index):
-    tmp = os.path.join(db, "index.json.tmp")
+    tmp = os.path.join(db, "index.json.%d.tmp" % os.getpid())
     with open(tmp, "w") as f:
         json.dump(index, f, indent=2)
     os.replace(tmp, os.path.join(db, "index.json"))
@@ -142,10 +171,13 @@ def link_external_recordings(db, project):
     parte più lunga del file esterno, purché ne copra almeno metà. Lo scarto fra i due inizi diventa l'offset in frame.
     I collegamenti manuali (mecena-clipdb link) restano come sono.
     """
-    index = load_index(db)
-    if not index:
-        return 0
     infos = [i for i in (clip_info(c) for c in pool_clips(project.GetMediaPool().GetRootFolder())) if i]
+    with index_lock(db):
+        index = load_index(db)
+        return link_in_index(db, index, infos) if index else 0
+
+
+def link_in_index(db, index, infos):
     by_path = {c["path"]: c for c in index.get("clips", [])}
     internals = []
     for info in infos:
