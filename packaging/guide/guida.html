@@ -108,7 +108,7 @@
     <tr><td class="k">Punto bianco</td><td>Contagocce: il punto scelto diventa neutro, Temperatura e Tint si impostano</td><td class="pg">4</td></tr>
     <tr><td class="k">Esposizione › EI</td><td>Il doppio dell'EI di ripresa = +1 stop, guadagno lineare prima di ogni curva</td><td class="pg">4</td></tr>
     <tr><td class="k">False color (×3)</td><td>Viste di esposizione (bande ARRI), temperatura e tinta (come CineMatch)</td><td class="pg">5</td></tr>
-    <tr><td class="k">Spazio colore › Ingresso</td><td>Spazio colore, Gamma, Rilevato, Data level, Livello, Ripristina</td><td class="pg">5</td></tr>
+    <tr><td class="k">Spazio colore › Ingresso</td><td>Spazio colore, Gamma, Rilevato, Colori misurati, Data level, Livello, Ripristina</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Senza metadata</td><td>Sblocca controlli: EI, Kelvin e Tint di ripresa scritti a mano (ProRes esterni)</td><td class="pg">5</td></tr>
     <tr><td class="k">Uscita › Tone mapping</td><td>Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT</td><td class="pg">7</td></tr>
     <tr><td class="k">Compressione · Mappatura gamut</td><td>RGC ACES (riferimento o parametrica); compressione saturazione nel gamut</td><td class="pg">7</td></tr>
@@ -363,10 +363,11 @@ full → video:  x' = x · 1023/876 − 64/876</div>
       <h2>Spazio colore › Ingresso</h2>
       <table>
         <tr><td class="k">Spazio colore · Gamma</td><td>Cosa entra nel nodo. <i>Automatico</i> lo chiede a Resolve o lo legge
-          dalla camera; cambialo solo se è sbagliato. 20 gamut e 25 curve.</td></tr>
+          dalla camera; cambialo solo se è sbagliato (<i>Ripristina da camera</i>). 20 gamut e 25 curve.</td></tr>
         <tr><td class="k">Rilevato</td><td>Cosa ha deciso il nodo, con gli avvisi (es. Resolve gestisce il colore e un tone
           mapping è attivo: doppia trasformazione).</td></tr>
-        <tr><td class="k">Ripristina da camera</td><td>Riporta Spazio colore e Gamma ad Automatico.</td></tr>
+        <tr><td class="k">Colori misurati</td><td>Colori corretti dalla misura su ColorChecker; solo camere misurate (oggi
+          nessuna).</td></tr>
         <tr><td class="k">Data level · Livello</td><td>Automatico (usa l'attributo della clip), Full (0-1023), Video (64-940),
           Nessuna correzione. <i>Ripristina da clip</i>.</td></tr>
       </table>

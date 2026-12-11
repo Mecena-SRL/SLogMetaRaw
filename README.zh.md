@@ -41,7 +41,7 @@ Log MetaRaw 读取并使用这些数据，由一个脚本和五个节点组成�
 
 ## 安装
 
-1. 从 **Releases** 下载 `SLogMetaRaw-4.4.0.dmg` 并打开。
+1. 从 **Releases** 下载 `SLogMetaRaw-4.5.0.dmg` 并打开。
 2. 双击 **Installa Log MetaRaw.pkg**。安装包未使用 Apple 证书签名：第一次请右键点击并选择**打开**。因为插件要放入系统文件夹，安装时会要求输入 Mac 密码。
 3. 重启 DaVinci Resolve。
 
@@ -102,14 +102,14 @@ Noise  →  Stabilize  →  Motion Blur  →  Log MetaRaw  →  Log MetaRaw Crea
 
 | 控件 | 作用 |
 |---|---|
-| **版本**（顶部） | `v4.4.0`。每天最多向 GitHub 查询一次最新版本。若有新版本，显示 **🟢 v3.1.0 → 3.x.y**，点击会在浏览器中打开适合本系统的安装程序下载（`.dmg`、`.exe`、`.deb`/`.rpm`/`.run`）。它自己从不安装任何东西 |
+| **版本**（顶部） | `v4.5.0`。每天最多向 GitHub 查询一次最新版本。若有新版本，显示 **🟢 v3.1.0 → 3.x.y**，点击会在浏览器中打开适合本系统的安装程序下载（`.dmg`、`.exe`、`.deb`/`.rpm`/`.run`）。它自己从不安装任何东西 |
 | **Camera** · **Rileggi metadata** | 读取到的摄影机。*Rileggi*（重新读取）会重新读取片段，把所有控件恢复为摄影机数值，并把该片段的元数据写入媒体池 |
 | **Ripresa**（拍摄）· **Decodifica** | *Clip* 可以修改控件；*Camera metadata* 把控件锁定为拍摄时的数值 |
 | **Bilanciamento**（平衡）· **Temperatura** · **Tint** | As shot 或预设。在线性光中做 Bradford 色适应，基于相机记录的白点 |
 | **Punto bianco**（白点） | Resolve 的吸管：在图像上选一个应为中性的点，Temperatura 和 Tint 自动调整，与渲染使用相同的数学 |
 | **Esposizione**（EI） | 曝光指数：EI 加倍 = +1 档 |
 | **False color** | Temperatura 上方、Tint 下方和 Esposizione 下方各一个复选框；见下文 |
-| **Spazio colore**（色彩空间） | 三个子组。**Ingresso**（输入）：进入节点的 Spazio colore 和 Gamma、Rilevato（检测到的）与 *Ripristina da camera*、Data level、Livello 与 *Ripristina da clip*。**Senza metadata**：*Sblocca controlli* 和拍摄参考值。**Uscita**（输出）：**Tone mapping**（Nessuno/CST、ACES 2.0、Luminanza、Filmico、ACES 1.3、OpenDRT）、Compressione 与 Mappatura gamut、Vibrance luci、Spazio colore 和 Gamma（类似 Color Space Transform；*Timeline* 不转换）、LUT 大小与导出 |
+| **Spazio colore**（色彩空间） | 三个子组。**Ingresso**（输入）：进入节点的 Spazio colore 和 Gamma、Rilevato（检测到的）、**Colori misurati**（实测色彩）与 Misura、*Ripristina da camera*、Data level、Livello 与 *Ripristina da clip*。**Senza metadata**：*Sblocca controlli* 和拍摄参考值。**Uscita**（输出）：**Tone mapping**（Nessuno/CST、ACES 2.0、Luminanza、Filmico、ACES 1.3、OpenDRT）、Compressione 与 Mappatura gamut、Vibrance luci、Spazio colore 和 Gamma（类似 Color Space Transform；*Timeline* 不转换）、LUT 大小与导出 |
 | **Toni**（色调） | Highlights、**Bianco**（档）、Soft Clip、Saturation（−100…+100）。*Mostra tutti i controlli* 加入 Contrast、Shadows、Whites、Blacks、Vibrance 和 **Zone**（Black、Shadow、Light、Specular 的 Exp、Sat、Range 和 Falloff，Contrast Pivot，*Zone* false color）；节点使用它们时会自动出现 |
 | **Dati di ripresa**（拍摄数据） | 只读：镜头、焦距、光圈、对焦、快门、EI、白平衡、帧率、ND、机内 LUT |
 
@@ -128,6 +128,10 @@ Noise  →  Stabilize  →  Motion Blur  →  Log MetaRaw  →  Log MetaRaw Crea
 **带场景输出的 tone mapping（3.2.0）。** 选用渲染（ACES 2.0、Filmico、OpenDRT…）时，DaVinci WG / DaVinci Intermediate 这类场景 Spazio colore 和 Gamma 不再被替换为 Rec.709 / Gamma 2.4：为 Rec.709 渲染的画面以该编码传递，便于交给其他插件（Dehancer…）；之后用不带 tone mapping 的 CST 转到 Rec.709 / Gamma 2.4 即可完全还原。显示输出（Rec.709、P3、Rec.2020）不变。
 
 **没有元数据时。** 外部记录器录制的 ProRes 或无法读取的片段会让节点保持中性。勾选 *Spazio colore › Senza metadata › Sblocca controlli* 并输入拍摄时的 EI、开尔文值和色调：控件随即启用，节点从中性状态开始。
+
+**ProRes RAW。** 由 Resolve 在节点之前显影（*Camera Raw* 面板）。节点读取每一帧的头信息（拍摄白平衡、增益、矩阵、裁切、记录器），并假定 *RAW to Log = Nessuno*，即线性 Rec.2020；若在那里选择了 log，请在 *Spazio colore › Ingresso* 中声明。详情与限制：`docs/PRORES_RAW.md`。
+
+**Colori misurati（实测色彩，4.5.0）。** *Spazio colore › Ingresso* 中的勾选框用相机在 ColorChecker 上的实测来校正其色彩，就像把实测话筒的频响拉平。仅对已测量的相机可用，目前还没有。关闭时画面不变。详情：[docs/CAMERAS.md](docs/CAMERAS.md)。
 
 **速度。** 打开项目时不会读取任何文件。打开面板最多等待半秒；慢速磁盘会在后台完成读取，上限 15 秒。*Rileggi* 最多约 2 秒内响应。
 
@@ -217,7 +221,7 @@ Creative 的声音孪生，用于 **Fairlight**（Mac 与 Windows）：一个模
 
 ## 更新与隐私
 
-- **节点**每天最多在后台向 GitHub 查询一次本项目的最新版本。请求中只包含程序版本（`User-Agent: SLogMetaRaw/4.4.0`）。如需关闭，请创建空文件 `~/Library/Application Support/SLogMetaRaw/no_update_check`。
+- **节点**每天最多在后台向 GitHub 查询一次本项目的最新版本。请求中只包含程序版本（`User-Agent: SLogMetaRaw/4.5.0`）。如需关闭，请创建空文件 `~/Library/Application Support/SLogMetaRaw/no_update_check`。
 - **脚本**只在你点击其版本号时检查。
 - 点击只会打开本项目 GitHub 发布页中的下载链接。未经你的操作，不会安装任何东西。
 
@@ -307,7 +311,7 @@ powershell -File packaging\windows\build_package.ps1   # dist\...-windows-x64.zi
 
 渲染与摄影机数据：ACES 2.0 Output Transform 移植自 OpenColorIO 2.6，ACES 1.3 以其内置变换核对（ACES：Academy of Motion Picture Arts and Sciences）；[OpenDRT](https://github.com/jedypod/open-display-transform) v1.1.0 由 Jed Smith 编写（GPL-3.0），移植自其 DCTL。DJI D-Log M 的曲线和色域来自 [jens-krause/dlogm-dctl](https://github.com/jens-krause/dlogm-dctl) v1.3 中 Osmo Action 6 的实测，以及 DJI 的 Action 6 LUT（仅作参考，不随项目分发）；3.1.x 及之前的曲线是 Thatcher Freeman 的拟合。
 
-Creative 节点的实测胶片来自 Kodak 与 Fujifilm 技术资料，由 [spektrafilm](https://github.com/andreavolpato/agx-emulsion)（Andrea Volpato，配置文件 CC BY-SA 4.0）数字化，经 `tools/creative/datasheets.py` 精简；色度数据（CIE 观察者、光源、rawtoaces 训练集）来自 colour-science（BSD-3）。
+Creative 节点的实测胶片来自 Kodak 与 Fujifilm 技术资料，由 [spektrafilm](https://github.com/andreavolpato/agx-emulsion)（Andrea Volpato，配置文件 CC BY-SA 4.0）数字化，经 `tools/creative/datasheets.py` 精简；色度数据（CIE 观察者、光源、rawtoaces 训练集）来自 colour-science（BSD-3）。*Colori misurati* 的 ColorChecker 参考值为 X-Rite「After November 2014」数据，与 colour-science 相同。
 
 Stabilize 基于 AdrianEddy 及贡献者的 [Gyroflow](https://github.com/gyroflow/gyroflow)（GPL-3.0）及其镜头库。Noise 节点的空域滤波参考 NeighShrink（Chen、Bui、Krzyżak，2004）。
 

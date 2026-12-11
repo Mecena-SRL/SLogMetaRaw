@@ -48,7 +48,7 @@ meglio da quello che c'è. Non può creare quello che non c'è.
 
 ## Installazione
 
-1. Scarica `SLogMetaRaw-4.4.0.dmg` da **Releases** e aprilo.
+1. Scarica `SLogMetaRaw-4.5.0.dmg` da **Releases** e aprilo.
 2. Doppio clic su **Installa Log MetaRaw.pkg**. Non è firmato con un certificato Apple: la prima volta usa tasto
    destro › **Apri**. Chiede la password del Mac perché il plugin va in una cartella di sistema.
 3. Riavvia DaVinci Resolve.
@@ -138,14 +138,14 @@ Il nodo è puntuale: ogni pixel dipende solo da sé stesso. Non crea mai aloni e
 
 | Controllo | Cosa fa |
 |---|---|
-| **Versione** (in cima) | `v4.4.0`. Una volta al giorno chiede a GitHub l'ultima release. Se ce n'è una diventa **🟢 v3.1.0 → 3.x.y** e il clic apre nel browser il download dell'installer del sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Non installa mai niente da solo |
+| **Versione** (in cima) | `v4.5.0`. Una volta al giorno chiede a GitHub l'ultima release. Se ce n'è una diventa **🟢 v3.1.0 → 3.x.y** e il clic apre nel browser il download dell'installer del sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Non installa mai niente da solo |
 | **Camera** · **Rileggi metadata** | la camera letta. *Rileggi* rilegge la clip, riporta ogni controllo ai valori di camera e scrive i metadata della clip nel Media Pool |
 | **Ripresa** · **Decodifica** | *Clip* permette di cambiare i controlli; *Camera metadata* li blocca sui valori di ripresa |
 | **Bilanciamento** · **Temperatura** · **Tint** | As shot o preset. Adattamento cromatico Bradford in luce lineare, dal bianco registrato dalla camera |
 | **Punto bianco** | il contagocce di Resolve: scegli sull'immagine un punto che deve essere neutro e Temperatura e Tint si regolano da soli, con la stessa matematica del render |
 | **Esposizione** (EI) | indice di esposizione: EI doppio = +1 stop |
 | **False color** | una casella sopra Temperatura, una sotto Tint, una sotto Esposizione; vedi sotto |
-| **Spazio colore** | tre sottogruppi. **Ingresso**: Spazio colore e Gamma in ingresso, Rilevato e *Ripristina da camera*, Data level, Livello e *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* e i riferimenti di ripresa. **Uscita**: **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione e Mappatura gamut, Vibrance luci, Spazio colore e Gamma (come un Color Space Transform; *Timeline* non converte), dimensione ed esportazione della LUT |
+| **Spazio colore** | tre sottogruppi. **Ingresso**: Spazio colore e Gamma in ingresso, Rilevato, **Colori misurati** e Misura, *Ripristina da camera*, Data level, Livello e *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* e i riferimenti di ripresa. **Uscita**: **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione e Mappatura gamut, Vibrance luci, Spazio colore e Gamma (come un Color Space Transform; *Timeline* non converte), dimensione ed esportazione della LUT |
 | **Toni** | Highlights, **Bianco** (stop), Soft Clip, Saturation (−100…+100). *Mostra tutti i controlli* aggiunge Contrast, Shadows, Whites, Blacks, Vibrance e le **Zone** (Black, Shadow, Light, Specular con Exp, Sat, Range e Falloff, Contrast Pivot, false color *Zone*); compaiono da soli se il nodo li usa |
 | **Dati di ripresa** | sola lettura: obiettivo, focale, diaframma, fuoco, shutter, EI, WB, fps, ND, LUT di camera |
 
@@ -189,6 +189,12 @@ parte neutro.
 **ProRes RAW.** Lo sviluppa Resolve (pannello *Camera Raw*) prima del nodo. Il nodo legge l'intestazione di ogni
 fotogramma (bilanciamento as-shot, guadagno, matrice, crop, registratore) e assume *RAW to Log = Nessuno*, cioè Rec.2020
 lineare; un log scelto lì va dichiarato in *Spazio colore › Ingresso*. Dettagli e limiti: `docs/PRORES_RAW.md`.
+
+**Colori misurati (4.5.0).** La spunta in *Spazio colore › Ingresso* corregge i colori di una camera con la sua misura su
+una ColorChecker, come l'equalizzazione piatta di un microfono misurato: una matrice che conserva il bianco, per luce
+diurna e tungsteno, interpolata sui Kelvin di ripresa. Si attiva solo per le camere misurate, e oggi nessuna lo è: per
+FX6, FX30, iPhone 17 Pro e Osmo Action 4 e 5 Pro non esistono misure pubbliche verificabili. Spenta, l'immagine non cambia.
+Ricerca e come misurare una camera: [docs/CAMERAS.md](docs/CAMERAS.md).
 
 **Velocità.** Aprire un progetto non legge nessun file. Aprire il pannello aspetta al massimo mezzo secondo; un disco
 lento finisce in background, con un limite di 15 secondi. *Rileggi* risponde in circa 2 secondi al massimo.
@@ -321,7 +327,7 @@ Fairlight.
 ## Aggiornamenti e privacy
 
 - I **nodi** chiedono a GitHub l'ultima release di questo progetto al massimo una volta al giorno, in background. La
-  richiesta porta solo la versione del programma (`User-Agent: SLogMetaRaw/4.4.0`). Per disattivarlo crea il file vuoto
+  richiesta porta solo la versione del programma (`User-Agent: SLogMetaRaw/4.5.0`). Per disattivarlo crea il file vuoto
   `~/Library/Application Support/SLogMetaRaw/no_update_check`.
 - Lo **script** controlla solo quando clicchi la sua versione.
 - Un clic apre soltanto un link di download delle release GitHub di questo progetto. Niente viene installato senza di te.
@@ -431,7 +437,8 @@ riferimento e non distribuita; fino alla 3.1.x la curva era il fit di Thatcher F
 
 Le pellicole misurate del nodo Creative vengono dalle schede tecniche Kodak e Fujifilm digitalizzate da
 [spektrafilm](https://github.com/andreavolpato/agx-emulsion) (Andrea Volpato, profili CC BY-SA 4.0), ridotte da
-`tools/creative/datasheets.py`; dati colorimetrici (osservatore CIE, illuminanti, set di rawtoaces) da colour-science (BSD-3).
+`tools/creative/datasheets.py`; dati colorimetrici (osservatore CIE, illuminanti, set di rawtoaces) da colour-science (BSD-3). I riferimenti della
+ColorChecker di *Colori misurati* sono i valori X-Rite "After November 2014", come in colour-science.
 
 Stabilize si basa su [Gyroflow](https://github.com/gyroflow/gyroflow) di AdrianEddy e contributori (GPL-3.0) e sul suo
 catalogo degli obiettivi. Il filtro spaziale del nodo Noise segue NeighShrink (Chen, Bui e Krzyżak, 2004).
