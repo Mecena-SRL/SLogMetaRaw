@@ -119,10 +119,12 @@ def release_details(timeout=6.0):
     with urllib.request.urlopen(request, timeout=timeout) as response:
         release = json.load(response)
     assets = release.get('assets') or []
-    # LogMetaRawAudio-* is the audio plugins alone (for other DAWs): never the update of the whole package
+    # the audio plugins alone (for other DAWs, SLogMetaRaw-Audio-*, before 4.5.1 LogMetaRawAudio-*) are never the
+    # update of the whole package. Up to 4.3.1 the first installer in GitHub's alphabetical list was taken: the audio
+    # package must sort after the full one, hence its name.
     dmg = next((a for ext in installer_exts() for a in assets
                 if (a.get('name') or '').lower().endswith(ext)
-                and not (a.get('name') or '').lower().startswith('logmetarawaudio')), None) or {}
+                and 'audio' not in (a.get('name') or '').lower()), None) or {}
     return {
         'notes': release.get('body') or '',
         'title': release.get('name') or '',

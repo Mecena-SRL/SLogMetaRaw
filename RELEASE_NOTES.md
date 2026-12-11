@@ -29,6 +29,10 @@
   Un'istanza rimasta senza dati (originale offline, proxy) ricontrolla il database a ogni render, quindi basta lanciare
   lo script dopo aver messo l'effetto. Su una clip FX6 MXF di prova la lettura dal database non tocca l'originale,
   quella dal file ne legge circa metà. Script, strumento e plugin non si sovrascrivono più l'indice a vicenda.
+- **Aggiornamento dalla 4.3**: il pulsante della versione di una 4.3.x scaricava il pacchetto solo audio, il primo nella
+  lista della release, e il nodo restava alla 4.3. Il pacchetto solo audio si chiama ora `SLogMetaRaw-Audio-<versione>`
+  (rinominato anche nelle release 4.4.0 e 4.5.0), così viene dopo l'installer completo, e l'aggiornamento lo esclude
+  per nome.
 
 ## Log MetaRaw 4.4.0
 

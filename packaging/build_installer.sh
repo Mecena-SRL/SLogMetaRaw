@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds dist/SLogMetaRaw-<version>.dmg with the installer (.pkg), the illustrated guides (at most eleven pages) and the
-# uninstaller, and dist/LogMetaRawAudio-<version>.dmg: the audio plugins alone (VST3 and AU, for Logic and other DAWs)
+# uninstaller, and dist/SLogMetaRaw-Audio-<version>.dmg: the audio plugins alone (VST3 and AU, for Logic and other DAWs)
 # with their own guide and uninstaller.
 #   ./packaging/build_installer.sh
 set -euo pipefail
@@ -169,7 +169,7 @@ cp "$PKG_DIR/Disinstalla Log MetaRaw Audio.command" "$BUILD/audio-dmg/"
 chmod +x "$BUILD/audio-dmg/Disinstalla Log MetaRaw Audio.command"
 cp "$ROOT/assets/SLogMetaRaw.icns" "$BUILD/audio-dmg/.VolumeIcon.icns"
 xattr -c "$BUILD/audio-dmg/"*.pdf "$BUILD/audio-dmg/Disinstalla Log MetaRaw Audio.command" "$BUILD/audio-dmg/.VolumeIcon.icns"
-ADMG="$DIST/LogMetaRawAudio-$VERSION.dmg"
+ADMG="$DIST/SLogMetaRaw-Audio-$VERSION.dmg"
 rm -f "$ADMG" "$BUILD/rw.dmg"
 hdiutil create -quiet -volname "Log MetaRaw Audio $VERSION" -srcfolder "$BUILD/audio-dmg" -fs HFS+ -format UDRW "$BUILD/rw.dmg"
 MNT="$(hdiutil attach -nobrowse -noverify -noautoopen "$BUILD/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
