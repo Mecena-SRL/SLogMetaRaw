@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds dist\SLogMetaRaw-<version>-windows-x64.zip (plugin bundle, Python library, launcher, install.ps1) and,
 # when Inno Setup (iscc) is installed, dist\SLogMetaRaw-<version>-windows-x64-setup.exe; also
-# dist\LogMetaRawAudio-<version>-windows-x64.zip, the audio plugins alone (VST3) with their own guide.
+# dist\SLogMetaRaw-Audio-<version>-windows-x64.zip, the audio plugins alone (VST3) with their own guide.
 # Needs cmake, Visual Studio Build Tools (or mingw) and python. $env:OFX_SDK_DIR may point to a local OpenFX SDK.
 #   powershell -File packaging\windows\build_package.ps1
 $ErrorActionPreference = 'Stop'
@@ -41,7 +41,7 @@ Compress-Archive -Path $Stage -DestinationPath $Zip
 Write-Host $Zip
 
 # The audio plugins alone, for any VST3 host: the plugin, the guides (PDF through Edge when present, else HTML)
-$AName = "LogMetaRawAudio-$Version-windows-x64"
+$AName = "SLogMetaRaw-Audio-$Version-windows-x64"
 $AStage = Join-Path $Root "build\package\$AName"
 if (Test-Path -LiteralPath $AStage) { Remove-Item -Recurse -Force -LiteralPath $AStage }
 New-Item -ItemType Directory -Force $AStage | Out-Null

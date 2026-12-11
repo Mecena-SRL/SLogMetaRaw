@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The audio-only installer (LogMetaRawAudio-<version>.dmg): the same two components as in the full package -->
+<!-- The audio-only installer (SLogMetaRaw-Audio-<version>.dmg): the same two components as in the full package -->
 <installer-gui-script minSpecVersion="2">
     <title>Log MetaRaw Audio @VERSION@</title>
     <background file="background.png" alignment="bottomleft" scaling="none"/>
