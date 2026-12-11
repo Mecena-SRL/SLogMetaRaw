@@ -66,7 +66,7 @@ class CopyToClip(unittest.TestCase):
         target = self.target()
         resolve_io.apply_copy(target, self.result, 'C0001.MP4')
         fields = target.SetMetadata.call_args[0][0]
-        self.assertIn('Copiato dalla clip Sony: C0001.MP4', fields['Camera Notes'])
+        self.assertIn('Valori camera dalla clip: C0001.MP4', fields['Camera Notes'])
         self.assertNotIn('Codec Bitrate', fields)
 
     def test_source_result_is_not_modified(self):

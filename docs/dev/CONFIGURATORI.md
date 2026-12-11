@@ -312,3 +312,12 @@ riferimento e il nodo assume *RAW to Log = Nessuno* (Rec.2020 lineare, dedotto d
 Data Level; il profilo registrato dalla camera resta come indicazione. Aperto: prova su una clip vera (iPhone 17 Pro,
 FX6/FX30 da Atomos), verifica in Resolve dello spazio con *Nessuno*, posizione reale delle estensioni `psim` (ISO?),
 lettura del *RAW to Log* scelto in Resolve se l'API lo espone. Dettagli: `docs/PRORES_RAW.md`.
+
+### Associazioni clip camera / clip senza dati (11/12/2026, non rilasciato)
+
+Richiesta di Ivan: scansione che trovi le clip sorgente delle clip RAW o di registratore (giornata, cartelle, durate,
+timecode) e scriva i valori mancanti (obiettivo, diaframma, giroscopio). Decisione: `slogmetaraw/associate.py` con
+prove in ordine timecode > orario > sequenza, esclusioni per modello/seriale/giorno, affidabilità visibile; scrittura
+solo su richiesta, incerte solo con spunta; giroscopio con `mecena-clipdb link`. Timecode `tmcd` dei MOV nel lettore.
+Aperto: prova con una coppia vera camera + Atomos, valori per fotogramma con l'offset (ora primo fotogramma +
+variazioni), mappa del sensore UHD/DCI in Stabilize, cartelle come prova (oggi solo il giorno).

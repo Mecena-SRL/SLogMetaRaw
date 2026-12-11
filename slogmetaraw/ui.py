@@ -23,7 +23,7 @@ import time
 import traceback
 import webbrowser
 
-from . import __version__, i18n, osx_utils, paths, plugin_cache, resolve_io, update as upd
+from . import __version__, associate, clipdb, i18n, osx_utils, paths, plugin_cache, resolve_io, update as upd
 
 t = i18n.t
 
@@ -312,8 +312,9 @@ def main(resolve, fusion, bmd, selftest=False):
         'project': None,    # name of the project the results were read from
         'clips': {},        # uid -> MediaPoolItem (used only while writing, on the UI thread)
         'results': {},      # uid -> result of the read
-        'pair_src': [],     # [(uid, name)] Sony clips, in recording order
-        'pair_dst': [],     # [(uid, clip, name)] clips that receive the values
+        'pair_src': [],     # [(uid, name)] camera clips chosen by hand, in recording order
+        'pair_dst': [],     # [(uid, clip, name)] clips chosen by hand that receive the values
+        'pairs': [],        # associations shown in the table (associate.associate() or by hand)
         'running': None,    # None | 'read' | 'write'
         'done': [],         # rows produced by the reader thread, drained by the timer
         'total': 0,
@@ -403,15 +404,23 @@ def main(resolve, fusion, bmd, selftest=False):
                      'Events': {'CurrentItemChanged': True, 'ItemClicked': True}}),
             ui.Tree({'ID': 'Details', 'Weight': 2}),
         ]),
-        # copy onto clips without metadata of their own (ProRes of an external recorder)
+        # clips without camera data of their own (ProRes RAW, external recorders): find their camera clip, copy
         ui.HGroup({'Weight': 0}, [
-            ui.CheckBox({'ID': 'PairEnable', 'Weight': 0, 'Text': t('Copia su clip senza metadata'),
-                         'ToolTip': t('Per i ProRes di un registratore esterno: copia i valori delle clip Sony '
-                                      'appena lette. Una tantum, solo su richiesta.')}),
+            ui.Button({'ID': 'PairFind', 'Text': t('Trova associazioni'), 'Weight': 0,
+                       'ToolTip': t('Fra le clip lette: per ogni ProRes RAW o clip di registratore cerca la clip '
+                                    'della camera registrata insieme (timecode, poi orari dei file, poi ordine '
+                                    'nella giornata)')}),
             ui.Button({'ID': 'PairSources', 'Text': t('Originali = selezione'), 'Weight': 0,
-                       'ToolTip': t('Le clip Sony selezionate nel Media Pool, già lette con "Leggi metadata"')}),
+                       'ToolTip': t('A mano: le clip camera selezionate nel Media Pool, già lette con "Leggi metadata"')}),
             ui.Button({'ID': 'PairTargets', 'Text': t('Registratore = selezione'), 'Weight': 0,
-                       'ToolTip': t('Le clip da riempire (es. ProRes), selezionate nel Media Pool')}),
+                       'ToolTip': t('A mano: le clip da riempire (ProRes RAW, ProRes), selezionate nel Media Pool')}),
+            ui.CheckBox({'ID': 'PairEnable', 'Weight': 0, 'Text': t('Copia su clip senza metadata'),
+                         'ToolTip': t('Scrive sulle clip senza dati obiettivo, diaframma, fuoco, ISO/EI, shutter '
+                                      'della clip camera associata. Solo su richiesta.')}),
+            ui.CheckBox({'ID': 'PairGyro', 'Weight': 0, 'Text': t('Collega giroscopio'),
+                         'ToolTip': t('Stabilize usa i dati di movimento della clip camera (MecenaClipDB)')}),
+            ui.CheckBox({'ID': 'PairUnsure', 'Weight': 0, 'Text': t('Anche incerte'),
+                         'ToolTip': t('Scrive anche le associazioni ad affidabilità bassa')}),
             ui.Button({'ID': 'PairCopy', 'Text': t('Copia sulle clip'), 'Weight': 0}),
             ui.Label({'ID': 'PairInfo', 'Weight': 1, 'Text': ''}),
         ]),
@@ -436,9 +445,9 @@ def main(resolve, fusion, bmd, selftest=False):
     details.SetHeaderLabels([t('Campo (come Catalyst)'), t('Valore')])
     details.ColumnWidth[0] = 230
     pairs_tree = itm['Pairs']
-    pairs_tree.ColumnCount = 3
-    pairs_tree.SetHeaderLabels([t('Originale Sony'), t('Registratore esterno'), t('Stato')])
-    for i, cw in enumerate((280, 280, 200)):
+    pairs_tree.ColumnCount = 4
+    pairs_tree.SetHeaderLabels([t('Clip camera'), t('Clip senza dati'), t('Associazione'), t('Stato')])
+    for i, cw in enumerate((220, 220, 330, 200)):
         pairs_tree.ColumnWidth[i] = cw
 
     timer = None
@@ -452,7 +461,7 @@ def main(resolve, fusion, bmd, selftest=False):
 
     def set_running(mode):
         state['running'] = mode
-        for key in ('Source', 'Read', 'Write', 'Export', 'PairSources', 'PairTargets', 'PairCopy'):
+        for key in ('Source', 'Read', 'Write', 'Export', 'PairFind', 'PairSources', 'PairTargets', 'PairCopy'):
             itm[key].Enabled = mode is None
         itm['Version'].Enabled = mode is None and not state['updating']
 
@@ -794,28 +803,65 @@ def main(resolve, fusion, bmd, selftest=False):
         clips = project.GetMediaPool().GetSelectedClips() or []
         return sorted(clips, key=lambda c: resolve_io.natural_key(c.GetName()))
 
+    def _pair_text(p):
+        if p['method'] == 'manuale':
+            return t('a mano, in ordine di nome')
+        return '%s · %s · %+g frame · %s' % (t(p['method']), t(p['confidence']), p['offset'], p['note'])
+
     def _show_pairs(states=None):
         pairs_tree.Clear()
-        pairs, leftover = resolve_io.pair_clips(state['pair_src'], state['pair_dst'])
-        for i, ((_, sname), (_, _, dname)) in enumerate(pairs):
+        for i, p in enumerate(state['pairs']):
             item = pairs_tree.NewItem()
-            item.Text[0], item.Text[1] = sname, dname
-            item.Text[2] = (states or {}).get(i, '')
+            item.Text[0], item.Text[1] = p['source_name'], p['target_name']
+            item.Text[2] = _pair_text(p)
+            item.Text[3] = (states or {}).get(i, '')
             pairs_tree.AddTopLevelItem(item)
+
+    def _manual_pairs():
+        pairs, leftover = resolve_io.pair_clips(state['pair_src'], state['pair_dst'])
+        state['pairs'] = [{'source': uid, 'source_name': sname, 'target': tuid, 'target_clip': clip,
+                           'target_name': dname, 'method': 'manuale', 'offset': 0.0, 'confidence': 'manuale',
+                           'note': ''} for (uid, sname), (tuid, clip, dname) in pairs]
         info = t('%d coppie') % len(pairs)
         if leftover:
             info += t(' · %d clip senza partner (numero diverso)') % leftover
         itm['PairInfo'].Text = info if (state['pair_src'] or state['pair_dst']) else ''
+        _show_pairs()
+
+    def on_pair_find(ev):
+        if not state['results']:
+            status(t('Premi prima "Leggi metadata" sulle clip camera e su quelle senza dati.'))
+            return
+        items = []
+        for uid, r in state['results'].items():
+            clip = state['clips'].get(uid)
+            props = {}
+            if clip is not None:
+                for key in ('Start TC', 'FPS', 'Frames', 'Date Created'):
+                    try:
+                        props[key] = clip.GetClipProperty(key)
+                    except Exception:
+                        pass
+            items.append(associate.facts(uid, r, props))
+        pairs, left = associate.associate(items)
+        state['pairs'] = pairs
+        state['pair_src'], state['pair_dst'] = [], []
+        _show_pairs()
+        counts = {c: sum(1 for p in pairs if p['confidence'] == c) for c in associate.CONFIDENCE}
+        itm['PairInfo'].Text = t('%d associazioni (alta %d, media %d, bassa %d) · %d senza') % (
+            len(pairs), counts['alta'], counts['media'], counts['bassa'], len(left))
+        status(t('Controlla le associazioni, poi spunta "Copia su clip senza metadata" e premi "Copia sulle clip".')
+               if pairs else t('Nessuna associazione: leggi anche le clip della camera, o scegli le coppie a mano.'))
 
     def on_pair_sources(ev):
         state['pair_src'] = [(c.GetUniqueId(), c.GetName()) for c in _selected()]
-        _show_pairs()
+        _manual_pairs()
         status(t('Originali: %d clip, in ordine di nome. La prima è l\'ancora, le altre seguono in sequenza.')
                % len(state['pair_src']))
 
     def on_pair_targets(ev):
         state['pair_dst'] = [(c.GetUniqueId(), c, c.GetName()) for c in _selected()]
-        _show_pairs()
+        _manual_pairs()
         status(t('Registratore: %d clip, in ordine di nome. La prima è l\'ancora, le altre seguono in sequenza.')
                % len(state['pair_dst']))
 
@@ -827,29 +873,36 @@ def main(resolve, fusion, bmd, selftest=False):
         if project is None or project.GetName() != state['project']:
             status(t('Il progetto è cambiato: premi di nuovo "Leggi metadata".'))
             return
-        pairs, _ = resolve_io.pair_clips(state['pair_src'], state['pair_dst'])
+        pairs = state['pairs']
         if not pairs:
             status(t('Scegli prima gli originali e le clip del registratore.'))
             return
         done, states = 0, {}
-        for i, ((uid, sname), (_, target, dname)) in enumerate(pairs):
-            r = state['results'].get(uid)
-            path = resolve_io.any_clip_path(target)
+        for i, p in enumerate(pairs):
+            r = state['results'].get(p['source'])
+            target = p.get('target_clip') or state['clips'].get(p['target'])
+            path = resolve_io.any_clip_path(target) if target is not None else ''
             if r is None:
                 states[i] = t('originale non letto')
-            elif path.lower().endswith(resolve_io.SONY_EXTS):
+            elif p['confidence'] == 'bassa' and not itm['PairUnsure'].Checked:
+                states[i] = t('saltata: incerta')
+            elif p['method'] == 'manuale' and path.lower().endswith(resolve_io.SONY_EXTS):
                 states[i] = t('saltata: è una clip Sony')
             elif not path:
                 states[i] = t('saltata: file non trovato')
             else:
                 try:
-                    resolve_io.apply_copy(target, r, sname, overwrite=itm['Overwrite'].Checked,
-                                          add_tags=itm['Tags'].Checked)
+                    resolve_io.apply_copy(target, r, p['source_name'], overwrite=itm['Overwrite'].Checked,
+                                          add_tags=itm['Tags'].Checked, association=p)
                     states[i] = t('copiata')
                     done += 1
                 except Exception:
                     _log_exception('Metadata copy')
                     states[i] = t('errore (vedi console)')
+                    continue
+                if itm['PairGyro'].Checked:
+                    ok, detail = clipdb.link(path, r['path'], p['offset'])
+                    states[i] += ' · ' + (t('giroscopio collegato') if ok else t('giroscopio: %s') % detail)
         _show_pairs(states)
         status(t('Metadata copiati su %d clip su %d.') % (done, len(pairs)))
         osx_utils.play_sound(done == len(pairs))
@@ -964,6 +1017,7 @@ def main(resolve, fusion, bmd, selftest=False):
     win.On.Read.Clicked = guard(on_read)
     win.On.Write.Clicked = guard(on_write)
     win.On.Export.Clicked = guard(on_export)
+    win.On.PairFind.Clicked = guard(on_pair_find)
     win.On.PairSources.Clicked = guard(on_pair_sources)
     win.On.PairTargets.Clicked = guard(on_pair_targets)
     win.On.PairCopy.Clicked = guard(on_pair_copy)

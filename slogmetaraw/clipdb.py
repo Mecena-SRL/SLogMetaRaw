@@ -90,3 +90,32 @@ def deep(r, timeout=SCAN_TIMEOUT):
         ('Gyroscope', 'yes' if s['has_gyro'] else 'no (orientation only)'),
         ('Clip folder', s['folder'])]))
     return s
+
+
+def _run(args, timeout):
+    try:
+        proc = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              encoding='utf-8', errors='replace', timeout=timeout)
+        return proc.returncode == 0, ((proc.stderr or proc.stdout).strip().splitlines() or [''])[-1]
+    except subprocess.TimeoutExpired:
+        return False, 'oltre %d s' % timeout
+    except OSError as exc:
+        return False, str(exc)
+
+
+def link(external, internal, offset, timeout=SCAN_TIMEOUT):
+    """Let Stabilize use the camera clip's motion data for a recording without its own (ProRes RAW, recorder).
+
+    Scans the camera clip into MecenaClipDB when it is not there yet, then links the two with the offset in frames
+    of the camera clip. A link written this way is a manual one: the Mecena ClipDB script keeps it.
+    Returns (done, detail)."""
+    exe = tool()
+    if not exe:
+        return False, 'Mecena Motion (mecena-clipdb) non installato'
+    db = database()
+    if not entry(db, internal):
+        _run([exe, 'scan', db, internal], timeout)
+        if not entry(db, internal):
+            return False, 'la clip camera non ha dati di movimento'
+    ok, detail = _run([exe, 'link', db, external, internal, '--offset', '%g' % offset], 30)
+    return ok, detail
