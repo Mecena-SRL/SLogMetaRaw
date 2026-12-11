@@ -147,7 +147,8 @@ def notes_block(r):
     lines = [summary_line(r)]
     copied = r.get('copied_from')
     if copied:
-        lines.insert(0, 'Copiato dalla clip Sony: %s' % copied)
+        lines.insert(0, 'Valori camera dalla clip: %s' % copied
+                     + (' · associazione %s' % r['association'] if r.get('association') else ''))
     extra = []
     for label, key in (('Data level', 'data_level'), ('Luminance code range', 'luminance_code_range'),
                        ('Range codec', 'file_range'),
@@ -283,6 +284,10 @@ def apply_to_clip(clip, r, set_color_space=False, overwrite=True, add_tags=True,
             (report['written'] if clip.SetMetadata({k: v}) else report['failed']).append(k)
     tp = {'SLogMetaRaw.version': '1'}
     for k, v in r['meta'].items():
+        if k.startswith('raw_') and isinstance(v, (list, tuple)):   # ProRes RAW factors and matrix: one text value
+            v = ' '.join('%g' % x for x in v)
+        elif k.startswith('raw_') and isinstance(v, dict):
+            v = ' · '.join('%s=%s' % kv for kv in v.items())
         if isinstance(v, (str, int, float, bool)) and len(str(v)) < 200:
             tp['SLogMetaRaw.' + k] = str(v)
     clip.SetThirdPartyMetadata(tp)
@@ -414,10 +419,16 @@ def _own_raw_reading(path):
     return r if r['meta'].get('raw_format') else None
 
 
-def apply_copy(target, r, source_name, overwrite=True, add_tags=True):
-    """Write the Sony values of r on a clip that has none of its own (one-off copy)."""
+def apply_copy(target, r, source_name, overwrite=True, add_tags=True, association=None):
+    """Write the camera values of r on a clip that has none of its own (one-off copy).
+
+    association: the pair from associate.associate() (method, offset, confidence), kept in the notes."""
     path = any_clip_path(target)
     if not path:
         raise ValueError('no file path')
-    return apply_to_clip(target, copy_result(r, source_name, path, _own_raw_reading(path)), set_color_space=False,
-                         overwrite=overwrite, add_tags=add_tags, set_data_level=False)
+    c = copy_result(r, source_name, path, _own_raw_reading(path))
+    if association and association.get('method') != 'manuale':
+        c['association'] = '%s, offset %+g frame, affidabilità %s (%s)' % (
+            association['method'], association['offset'], association['confidence'], association.get('note', ''))
+    return apply_to_clip(target, c, set_color_space=False, overwrite=overwrite, add_tags=add_tags,
+                         set_data_level=False)

@@ -188,6 +188,15 @@ the node starts neutral.
 white balance, gain, matrix, crop, recorder) and assumes *RAW to Log = None*, that is linear Rec.2020; a log chosen
 there has to be declared in *Spazio colore › Ingresso*. Details and limits: `docs/PRORES_RAW.md`.
 
+**Clips without camera data (ProRes RAW, recorders).** Read the camera clips and the recorder clips together, then
+*Trova associazioni* (find associations): for every clip without data the script looks for the camera clip recorded with
+it, first by timecode (also from the timecode track of MOV files), then by the file times, last by order within the day
+when the counts match. A camera with another model or serial, or another day, is never paired. The table shows method,
+offset in frames and confidence; *Copia sulle clip* writes the camera's lens, focal length, iris, focus, ISO/EI and
+shutter (a ProRes RAW keeps its own development and white balance) and, with *Collega giroscopio*, gives Stabilize the
+camera clip's motion data. Uncertain pairs are written only with *Anche incerte*. *Originali / Registratore = selezione*
+stay for pairs chosen by hand.
+
 **Colori misurati (measured colours, 4.5.0).** The tick box in *Spazio colore › Ingresso* corrects a camera's colours
 with its ColorChecker measurement, like the flat EQ of a measured microphone: a white-preserving matrix for daylight and
 tungsten, interpolated on the shooting Kelvin. It is available only for measured cameras, and none is measured yet: no

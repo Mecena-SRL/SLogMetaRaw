@@ -60,10 +60,11 @@
   {
    "id": "sub.write",
    "label": "Scrittura in Resolve",
-   "text": "Metadata, keyword, Input Color Space e Data Level sulle clip del Media Pool.",
+   "text": "Metadata, keyword, Input Color Space e Data Level sulle clip del Media Pool; associazioni fra clip senza dati e clip camera, copia dei valori della camera.",
    "basis": "intenzione",
    "modules": [
     "slogmetaraw/resolve_io.py",
+    "slogmetaraw/associate.py",
     "slogmetaraw/connect.py"
    ],
    "behaviours": []

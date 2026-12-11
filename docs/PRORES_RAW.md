@@ -61,6 +61,24 @@ Il profilo registrato dalla camera (Apple Log dal box `logs`, S-Log3 copiato da 
 
 L'uscita Rec.709 delle clip non RAW non cambia.
 
+## Associazioni con la clip camera
+
+*Trova associazioni* (script, `slogmetaraw/associate.py`) abbina ogni ProRes RAW o clip di registratore alla clip della
+camera registrata insieme. Prove, dalla più forte:
+
+| Metodo | Quando | Affidabilità |
+|---|---|---|
+| timecode | la clip camera copre almeno metà della registrazione; il timecode viene dalla traccia `tmcd` del MOV, dal NRT Sony o da Resolve | alta; media se più camere coprono lo stesso timecode |
+| orario | nessun timecode comune: data di creazione + durata, con 3 s di tolleranza fra due orologi | media; bassa se ambigua; offset da verificare |
+| sequenza | nessun'altra prova: stesso giorno, stesso numero di clip, ordine di registrazione | bassa |
+
+Modello o seriale diversi su entrambi i lati, o registrazioni a più di 12 ore, escludono la coppia. *Copia sulle clip*
+scrive i valori della camera (obiettivo, focale, diaframma, fuoco, ISO/EI, shutter, ND, seriale) e annota
+l'associazione; il ProRes RAW tiene sviluppo e bilanciamento propri. *Collega giroscopio* fa `mecena-clipdb link` con
+l'offset (dopo una scansione della clip camera, se manca nel database). I valori della camera sono quelli del primo
+fotogramma più le variazioni campionate. Formati diversi (UHD interno, DCI nel RAW): Stabilize adatta per proporzioni,
+la mappa del sensore per modo di registrazione è ancora da fare.
+
 ## Fonti
 
 - FFmpeg, `libavcodec/prores_raw.c` (intestazione del fotogramma).

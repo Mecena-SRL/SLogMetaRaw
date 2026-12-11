@@ -304,7 +304,7 @@ class UIRegression(unittest.TestCase):
             items['PairEnable'].Checked = True
             win.On.PairCopy.Clicked(None)
             self.assertEqual(copied, [])   # the originals were never read
-            self.assertEqual(items['Pairs'].rows[0].Text[2], 'originale non letto')
+            self.assertEqual(items['Pairs'].rows[0].Text[3], 'originale non letto')
 
         self.dispatcher.run = interact
         self.project.GetName.return_value = None

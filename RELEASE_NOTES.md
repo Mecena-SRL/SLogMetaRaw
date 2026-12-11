@@ -1,5 +1,16 @@
 # Changelog
 
+## In sviluppo
+
+- **Associazioni fra clip camera e clip senza dati**: *Trova associazioni* nello script abbina ogni ProRes RAW o clip di
+  registratore alla clip della camera registrata insieme: timecode (letto ora anche dalla traccia timecode dei MOV di
+  Atomos, iPhone, DJI), poi orari dei file, poi ordine nella giornata; modello, seriale e giorno diversi escludono la
+  coppia. Ogni associazione ha metodo, offset in fotogrammi e affidabilità. *Copia sulle clip* scrive obiettivo, focale,
+  diaframma, fuoco, ISO/EI e shutter della camera e annota l'associazione nelle Camera Notes; *Collega giroscopio*
+  collega la clip in MecenaClipDB per Stabilize. I valori ProRes RAW (fattori di bilanciamento, matrice, estensioni)
+  vanno anche nei metadata di terze parti della clip. Provato su file sintetici e sulle clip del progetto, non ancora su
+  una coppia camera + Atomos vera.
+
 ## Log MetaRaw 4.5.0
 
 - **Develop, Colori misurati**: nuova spunta in *Spazio colore › Ingresso* che corregge i colori di una camera con la

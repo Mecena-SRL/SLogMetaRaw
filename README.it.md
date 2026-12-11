@@ -190,6 +190,15 @@ parte neutro.
 fotogramma (bilanciamento as-shot, guadagno, matrice, crop, registratore) e assume *RAW to Log = Nessuno*, cioè Rec.2020
 lineare; un log scelto lì va dichiarato in *Spazio colore › Ingresso*. Dettagli e limiti: `docs/PRORES_RAW.md`.
 
+**Clip senza dati di camera (ProRes RAW, registratori).** Leggi insieme le clip della camera e quelle del registratore, poi
+*Trova associazioni*: per ogni clip senza dati lo script cerca la clip camera registrata insieme, prima per timecode
+(anche dalla traccia timecode dei MOV), poi per orario dei file, infine per ordine nella giornata se i conteggi tornano.
+Una camera con modello o seriale diverso, o un altro giorno, non viene mai abbinata. La tabella mostra metodo, offset in
+fotogrammi e affidabilità; *Copia sulle clip* scrive obiettivo, focale, diaframma, fuoco, ISO/EI e shutter della camera
+(il ProRes RAW tiene sviluppo e bilanciamento propri) e, con *Collega giroscopio*, dà a Stabilize i dati di movimento della
+clip camera. Le incerte si scrivono solo con *Anche incerte*. *Originali / Registratore = selezione* restano per le
+coppie a mano.
+
 **Colori misurati (4.5.0).** La spunta in *Spazio colore › Ingresso* corregge i colori di una camera con la sua misura su
 una ColorChecker, come l'equalizzazione piatta di un microfono misurato: una matrice che conserva il bianco, per luce
 diurna e tungsteno, interpolata sui Kelvin di ripresa. Si attiva solo per le camere misurate, e oggi nessuna lo è: per

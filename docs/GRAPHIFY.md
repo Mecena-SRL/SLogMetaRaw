@@ -1,7 +1,7 @@
 # Graphify — mappa strutturale (dev, non pubblicata)
 
 Grafo di navigazione del repository: moduli, dipendenze fra loro, punto di ingresso. Rispecchia
-`main` alla 4.5.0 (4.5.0: aggiunti `develop/CameraColour`, `tools/camera_colour.py`, `gen/CameraColour.h` (Colori misurati); 4.4.0: aggiunto `prores_raw.py`, intestazioni dei fotogrammi ProRes RAW; audio e Creative senza nuovi moduli; 4.3.1: pelo, polvere, graffi, scansione e colonna sonora delle copie nel Creative, scelte coerenti nell'Audio, moduli invariati; 4.3.0: solo contenuti del Creative (console, scansione, base, negativo), moduli invariati; 4.2.0: aggiunto `audio/` (Log MetaRaw Audio, VST3) e le tabelle del Creative per dispositivo, riversamento, ottica e supporti; 4.1.0: il nodo `creative/` sostituisce `detail/`; 4.0.0: aggiunti il nodo `noise/`, `clipdb.py` (acquisizione profonda) e `motion/` (Mecena Motion: Stabilize e Motion Blur, Rust + C++, build separata in `motion/release/build-mac.sh`); rimosso `develop/NoiseMask`; 4.0.1: `noise/NoiseEffect` usa il lettore di `develop/ClipMeta`). Va rigenerato quando cambia la struttura dei moduli, non a
+`main` alla 4.5.0 (dopo la 4.5.0: aggiunto `associate.py`; 4.5.0: aggiunti `develop/CameraColour`, `tools/camera_colour.py`, `gen/CameraColour.h` (Colori misurati); 4.4.0: aggiunto `prores_raw.py`, intestazioni dei fotogrammi ProRes RAW; audio e Creative senza nuovi moduli; 4.3.1: pelo, polvere, graffi, scansione e colonna sonora delle copie nel Creative, scelte coerenti nell'Audio, moduli invariati; 4.3.0: solo contenuti del Creative (console, scansione, base, negativo), moduli invariati; 4.2.0: aggiunto `audio/` (Log MetaRaw Audio, VST3) e le tabelle del Creative per dispositivo, riversamento, ottica e supporti; 4.1.0: il nodo `creative/` sostituisce `detail/`; 4.0.0: aggiunti il nodo `noise/`, `clipdb.py` (acquisizione profonda) e `motion/` (Mecena Motion: Stabilize e Motion Blur, Rust + C++, build separata in `motion/release/build-mac.sh`); rimosso `develop/NoiseMask`; 4.0.1: `noise/NoiseEffect` usa il lettore di `develop/ClipMeta`). Va rigenerato quando cambia la struttura dei moduli, non a
 ogni commit.
 
 ## Python — `slogmetaraw/` (lettura metadata, CLI, script Resolve)
@@ -16,9 +16,11 @@ __main__.py ──> extract.py ──> codec.py
    │                 ├──────> mxf.py
    │                 ├──────> nrt.py
    │                 └──────> rtmd.py
-   ├──> clipdb.py   (--deep: lancia mecena-clipdb di Mecena Motion → MecenaClipDB; usa extract._warn)
+   ├──> clipdb.py   (--deep: lancia mecena-clipdb di Mecena Motion → MecenaClipDB; usa extract._warn; link per i file senza dati)
    │
 ui.py ──> i18n.py
+   ├────> associate.py  (abbina clip senza dati e clip camera: timecode, orario, sequenza) ──> extract.py
+   ├────> clipdb.py
    ├────> osx_utils.py
    ├────> paths.py
    ├────> plugin_cache.py ──> camera.py

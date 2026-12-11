@@ -253,6 +253,7 @@ def _read_mp4(f, out, interval, max_samples, deadline, lut):
     audio = m.track(handler=b'soun')
     if audio:
         meta.update(_audio_info(audio))
+    _read_tmcd(f, m, meta)
     if video and prores_raw.is_prores_raw(meta.get('v_fourcc')):
         _read_prores_raw(f, m, out, video, info, interval, max_samples, deadline)
         return
@@ -307,6 +308,29 @@ def _read_djmd(f, m, out, info, interval, max_samples, deadline):
 
     meta['manufacturer'] = 'DJI'
     _sample(out, order, read_one, deadline, min(_grid(n, meta.get('fps'), interval)[1], FULL_SAMPLES) if n else 0, n)
+
+
+def _read_tmcd(f, m, meta):
+    """QuickTime timecode track (Atomos, iPhone, most MOV): the start timecode, when the file names none elsewhere.
+
+    Sample entry: reserved 4 after the data reference, then flags (bit 0 drop frame) at 20, timescale 24,
+    frame duration 28, frames per second 32;
+    the first sample is the frame count of the first frame."""
+    track = m.track(handler=b'tmcd')
+    e = track.sample_entry if track else b''
+    if len(e) < 33 or track.sample_count() < 1:
+        return
+    flags = struct.unpack('>I', e[20:24])[0]
+    nf = e[32]
+    off = track.sample_offsets([0]).get(0)
+    if not nf or off is None:
+        return
+    raw = f.read_at(off, 4)
+    if len(raw) < 4:
+        return
+    if not meta.get('start_tc'):
+        meta['start_tc'] = frames_to_tc(struct.unpack('>I', raw)[0], nf, bool(flags & 1))
+        meta['tc_fps'] = meta.get('tc_fps') or nf
 
 
 def _read_prores_raw(f, m, out, video, info, interval, max_samples, deadline):
