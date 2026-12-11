@@ -2,7 +2,7 @@
 
 [English](Wiki-Software) · **Italiano** · [Español](Wiki-Software-es) · [Português](Wiki-Software-pt) · [简体中文](Wiki-Software-zh) · [Home](Home-it)
 
-> Versione **4.4.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
+> Versione **4.5.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
 > Testato solo su DaVinci Resolve Studio 21.1 su macOS.
 
 Log MetaRaw legge i dati di ripresa che le camere Sony scrivono in ogni file (Kelvin, tinta, EI, obiettivo, diaframma, shutter, profilo colore) e li usa dentro DaVinci Resolve. Resolve lo fa solo per i file MXF di FX6/FX9; per gli MP4 di FX30, FX3, serie a7 e a6000 ignora questi dati.
@@ -46,7 +46,7 @@ I file originali non vengono **mai modificati**: nessuna transcodifica, nessun r
 
 ## 2. Installazione
 
-1. Scarica `SLogMetaRaw-4.4.0.dmg` da [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) e aprilo.
+1. Scarica `SLogMetaRaw-4.5.0.dmg` da [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) e aprilo.
 
    ![La finestra del DMG](images/01-dmg.png)
 
@@ -293,6 +293,18 @@ ombre e luci, saturazione, densità colore).
 
 I numeri sono stime dalle ricerche in [docs/CREATIVE.md](docs/CREATIVE.md), non profili di prodotti: vanno tarati su
 riprese vere. Non ancora provato in Resolve; Metal verificato dai test della CI macOS.
+
+**Novità della 4.5.0.**
+
+- **Colori misurati**: spunta in *Spazio colore › Ingresso* del nodo Log MetaRaw che corregge i colori di una camera con
+  la sua misura su ColorChecker (luce diurna e tungsteno, interpolata sui Kelvin di ripresa). Si attiva solo per le
+  camere misurate: oggi nessuna, perché per FX6, FX30, iPhone 17 Pro e Osmo Action 4 e 5 Pro non esistono misure
+  pubbliche verificabili. Spenta, l'immagine non cambia. Come misurare una camera: `docs/CAMERAS.md`.
+- **ProRes RAW**: lo script e i nodi leggono l'intestazione di ogni fotogramma (bilanciamento, guadagno, matrice,
+  sensore, registratore) e assumono lo sviluppo di Resolve con *RAW to Log = Nessuno* (Rec.2020 lineare).
+  `docs/PRORES_RAW.md`.
+- **Stabilize**: i dati di movimento si leggono una volta sola e restano in MecenaClipDB.
+- **Audio**: il microfono in uso è disegnato accanto al frontale in *Ripresa*, con i suoi commutatori.
 
 **Novità della 4.3.1.**
 

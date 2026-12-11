@@ -108,7 +108,7 @@
     <tr><td class="k">Punto bianco</td><td>White point eyedropper: the picked point turns neutral</td><td class="pg">4</td></tr>
     <tr><td class="k">Esposizione › EI</td><td>Exposure: double the shot EI = +1 stop, a linear gain before any curve</td><td class="pg">4</td></tr>
     <tr><td class="k">False color (×3)</td><td>Exposure (ARRI bands), temperature and tint views (as in CineMatch)</td><td class="pg">5</td></tr>
-    <tr><td class="k">Spazio colore › Ingresso</td><td>Colour space › Input: space, gamma, detected, data level, reset</td><td class="pg">5</td></tr>
+    <tr><td class="k">Spazio colore › Ingresso</td><td>Colour space › Input: space, gamma, detected, measured colours, data level, reset</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Senza metadata</td><td>Without metadata: Sblocca controlli, type shot EI, Kelvin, tint</td><td class="pg">5</td></tr>
     <tr><td class="k">Uscita › Tone mapping</td><td>Output: Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT</td><td class="pg">7</td></tr>
     <tr><td class="k">Compressione · Mappatura gamut</td><td>Gamut compression (ACES RGC) and gamut mapping (saturation)</td><td class="pg">7</td></tr>
@@ -363,10 +363,11 @@ full → video:  x' = x · 1023/876 − 64/876</div>
       <h2>Spazio colore › Ingresso (input)</h2>
       <table>
         <tr><td class="k">Spazio colore · Gamma</td><td>What enters the node. <i>Automatico</i> asks Resolve or reads it from
-          the camera; change it only if it is wrong. 20 gamuts and 25 curves.</td></tr>
+          the camera; change it only if it is wrong (<i>Ripristina da camera</i> resets). 20 gamuts and 25 curves.</td></tr>
         <tr><td class="k">Rilevato</td><td>Detected: what the node decided, with warnings (e.g. Resolve manages colour and a
           tone mapping is on: double transform).</td></tr>
-        <tr><td class="k">Ripristina da camera</td><td>Reset from camera: Spazio colore and Gamma back to Automatico.</td></tr>
+        <tr><td class="k">Colori misurati</td><td>Colours corrected by a ColorChecker measurement; measured cameras only
+          (none yet).</td></tr>
         <tr><td class="k">Data level · Livello</td><td>Automatico (uses the clip attribute), Full (0-1023), Video (64-940),
           Nessuna correzione (none). <i>Ripristina da clip</i>.</td></tr>
       </table>
@@ -380,9 +381,8 @@ full → video:  x' = x · 1023/876 − 64/876</div>
       <table>
         <tr><td class="k">Dimensione LUT</td><td>LUT size: 17, 33 or 65 points per side; 33 is fine almost always, 65 is more
           faithful.</td></tr>
-        <tr><td class="k">Esporta LUT (.cube)</td><td>Export LUT: a 3D LUT with balance, exposure, tones and the node's
-          conversion; its input is the signal entering the node. The node is pointwise, so Resolve's <i>Generate LUT</i>
-          exports it too (best at 65).</td></tr>
+        <tr><td class="k">Esporta LUT (.cube)</td><td>Export LUT: a 3D LUT of the whole node, from the signal entering it.
+          The node is pointwise, so Resolve's <i>Generate LUT</i> exports it too (best at 65).</td></tr>
       </table>
     </div>
   </div>

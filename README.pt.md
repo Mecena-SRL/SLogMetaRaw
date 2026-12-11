@@ -48,7 +48,7 @@ que existe. Não pode criar o que não existe.
 
 ## Instalação
 
-1. Baixe `SLogMetaRaw-4.4.0.dmg` em **Releases** e abra-o.
+1. Baixe `SLogMetaRaw-4.5.0.dmg` em **Releases** e abra-o.
 2. Dê um duplo clique em **Installa Log MetaRaw.pkg**. Não está assinado com um certificado da Apple: na primeira vez,
    clique com o botão direito › **Abrir**. Pede a senha do Mac porque o plugin vai para uma pasta do sistema.
 3. Reinicie o DaVinci Resolve.
@@ -136,14 +136,14 @@ O nó é pontual: cada pixel depende só de si mesmo. Nunca cria halos e o **Gen
 
 | Controle | O que faz |
 |---|---|
-| **Versão** (no topo) | `v4.4.0`. Uma vez por dia pergunta ao GitHub pela última release. Se houver, mostra **🟢 v3.1.0 → 3.x.y** e o clique abre no navegador o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho |
+| **Versão** (no topo) | `v4.5.0`. Uma vez por dia pergunta ao GitHub pela última release. Se houver, mostra **🟢 v3.1.0 → 3.x.y** e o clique abre no navegador o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho |
 | **Camera** · **Rileggi metadata** | a câmera lida. *Rileggi* (reler) lê o clipe de novo, devolve cada controle aos valores da câmera e grava os metadados do clipe no Media Pool |
 | **Ripresa** (gravação) · **Decodifica** | *Clip* permite mudar os controles; *Camera metadata* trava-os nos valores de gravação |
 | **Bilanciamento** (balanço) · **Temperatura** · **Tint** | As shot ou um preset. Adaptação cromática Bradford em luz linear, a partir do branco registrado pela câmera |
 | **Punto bianco** (ponto branco) | o conta-gotas do Resolve: escolha na imagem um ponto que deve ser neutro e Temperatura e Tint se ajustam sozinhos, com a mesma matemática do render |
 | **Esposizione** (EI) | índice de exposição: o dobro do EI = +1 stop |
 | **False color** | uma caixa acima de Temperatura, uma abaixo de Tint e uma abaixo de Esposizione; veja abaixo |
-| **Spazio colore** (espaço de cor) | três subgrupos. **Ingresso** (entrada): Spazio colore e Gamma que entram no nó, Rilevato (detectado) e *Ripristina da camera*, Data level, Livello e *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* e as referências de gravação. **Uscita** (saída): **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione e Mappatura gamut, Vibrance luci, Spazio colore e Gamma (como um Color Space Transform; *Timeline* não converte), tamanho e exportação da LUT |
+| **Spazio colore** (espaço de cor) | três subgrupos. **Ingresso** (entrada): Spazio colore e Gamma que entram no nó, Rilevato (detectado), **Colori misurati** (cores medidas) e Misura, *Ripristina da camera*, Data level, Livello e *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* e as referências de gravação. **Uscita** (saída): **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione e Mappatura gamut, Vibrance luci, Spazio colore e Gamma (como um Color Space Transform; *Timeline* não converte), tamanho e exportação da LUT |
 | **Toni** (tons) | Highlights, **Bianco** (stop), Soft Clip, Saturation (−100…+100). *Mostra tutti i controlli* acrescenta Contrast, Shadows, Whites, Blacks, Vibrance e as **Zone** (Black, Shadow, Light, Specular com Exp, Sat, Range e Falloff, Contrast Pivot, false color *Zone*); aparecem sozinhos se o nó os usa |
 | **Dati di ripresa** (dados de gravação) | só leitura: objetiva, focal, abertura, foco, obturador, EI, WB, fps, ND, LUT da câmera |
 
@@ -181,6 +181,14 @@ Gamma 2.4 sem tone mapping a devolve idêntica. As saídas de tela (Rec.709, P3,
 **Sem metadados.** Um ProRes de gravador externo, ou um clipe que não pode ser lido, deixa o nó neutro. Marque
 *Spazio colore › Senza metadata › Sblocca controlli* e digite o EI, os Kelvin e o tint de gravação: os controles se ativam e o
 nó começa neutro.
+
+**ProRes RAW.** O Resolve o revela (painel *Camera Raw*) antes do nó. O nó lê o cabeçalho de cada quadro (balanço
+as-shot, ganho, matriz, recorte, gravador) e assume *RAW to Log = Nessuno*, ou seja Rec.2020 linear; um log escolhido ali
+é declarado em *Spazio colore › Ingresso*. Detalhes e limites: `docs/PRORES_RAW.md`.
+
+**Colori misurati (cores medidas, 4.5.0).** A caixa em *Spazio colore › Ingresso* corrige as cores de uma câmera com sua
+medição numa ColorChecker, como a equalização plana de um microfone medido. Só se ativa para câmeras medidas, e hoje
+nenhuma está. Desligada, a imagem não muda. Detalhes: [docs/CAMERAS.md](docs/CAMERAS.md).
 
 **Velocidade.** Abrir um projeto não lê nenhum arquivo. Abrir o painel espera no máximo meio segundo; um disco lento
 termina em segundo plano, com limite de 15 segundos. *Rileggi* responde em cerca de 2 segundos no máximo.
@@ -307,7 +315,7 @@ não testado no Fairlight.
 ## Atualizações e privacidade
 
 - Os **nós** perguntam ao GitHub pela última release deste projeto no máximo uma vez por dia, em segundo plano. A
-  requisição leva só a versão do programa (`User-Agent: SLogMetaRaw/4.4.0`). Para desativar, crie o arquivo vazio
+  requisição leva só a versão do programa (`User-Agent: SLogMetaRaw/4.5.0`). Para desativar, crie o arquivo vazio
   `~/Library/Application Support/SLogMetaRaw/no_update_check`.
 - O **script** só consulta quando você clica na sua versão.
 - Um clique apenas abre um link de download das releases do GitHub deste projeto. Nada é instalado sem você.
@@ -419,7 +427,8 @@ não distribuída; até a 3.1.x a curva era o ajuste de Thatcher Freeman.
 
 Os filmes medidos do nó Creative vêm das fichas técnicas da Kodak e da Fujifilm digitalizadas pelo
 [spektrafilm](https://github.com/andreavolpato/agx-emulsion) (Andrea Volpato, perfis CC BY-SA 4.0), reduzidas por
-`tools/creative/datasheets.py`; dados colorimétricos (observador CIE, iluminantes, conjunto rawtoaces) do colour-science (BSD-3).
+`tools/creative/datasheets.py`; dados colorimétricos (observador CIE, iluminantes, conjunto rawtoaces) do colour-science (BSD-3). As referências da
+ColorChecker de *Colori misurati* são os valores X-Rite "After November 2014", como no colour-science.
 
 O Stabilize baseia-se no [Gyroflow](https://github.com/gyroflow/gyroflow) de AdrianEddy e colaboradores (GPL-3.0) e no seu
 catálogo de objetivas. O filtro espacial do nó Noise segue o NeighShrink (Chen, Bui e Krzyżak, 2004).

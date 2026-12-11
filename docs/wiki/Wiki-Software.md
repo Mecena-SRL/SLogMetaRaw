@@ -2,7 +2,7 @@
 
 **English** · [Italiano](Wiki-Software-it) · [Español](Wiki-Software-es) · [Português](Wiki-Software-pt) · [简体中文](Wiki-Software-zh) · [Home](Home)
 
-> Version **4.4.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
+> Version **4.5.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
 > Tested only on DaVinci Resolve Studio 21.1 on macOS.
 
 Log MetaRaw reads the shooting data Sony cameras write into every file (Kelvin, tint, EI, lens, aperture, shutter, colour profile) and uses it inside DaVinci Resolve. Resolve does this only for FX6/FX9 MXF files; for MP4 from FX30, FX3, a7 and a6000 series it ignores that data.
@@ -293,6 +293,17 @@ scratches; in multiples of the material's and the **Formato**'s own, 8 mm to IMA
 
 The numbers are estimates from the research in [docs/CREATIVE.md](docs/CREATIVE.md), not product profiles: they need
 tuning on real footage. Not tried in Resolve yet; Metal is checked by the macOS CI tests.
+
+**New in 4.5.0.**
+
+- **Colori misurati** (measured colours): a tick box in *Spazio colore › Ingresso* of the Log MetaRaw node that corrects
+  a camera's colours with its ColorChecker measurement (daylight and tungsten, interpolated on the shooting Kelvin). It
+  is available only for measured cameras: none yet, because no verifiable public measurement exists for the FX6, FX30,
+  iPhone 17 Pro or Osmo Action 4 and 5 Pro. Off, the picture does not change. How to measure a camera: `docs/CAMERAS.md`.
+- **ProRes RAW**: the script and the nodes read every frame header (balance, gain, matrix, sensor, recorder) and
+  assume Resolve's development with *RAW to Log = Nessuno* (linear Rec.2020). `docs/PRORES_RAW.md`.
+- **Stabilize**: motion data is read once and kept in MecenaClipDB.
+- **Audio**: the microphone in use is drawn next to the recorder front in *Ripresa*, with its switches.
 
 **New in 4.3.1.**
 

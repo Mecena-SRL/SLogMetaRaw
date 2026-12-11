@@ -1,6 +1,6 @@
 # Changelog
 
-## In sviluppo
+## Log MetaRaw 4.5.0
 
 - **Develop, Colori misurati**: nuova spunta in *Spazio colore › Ingresso* che corregge i colori di una camera con la
   sua misura su ColorChecker, come l'equalizzazione piatta di un microfono misurato (matrice che conserva il bianco,

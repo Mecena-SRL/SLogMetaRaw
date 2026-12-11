@@ -48,7 +48,7 @@ is there. It cannot create what is not there.
 
 ## Install
 
-1. Download `SLogMetaRaw-4.4.0.dmg` from **Releases** and open it.
+1. Download `SLogMetaRaw-4.5.0.dmg` from **Releases** and open it.
 2. Double-click **Installa Log MetaRaw.pkg**. It is not signed with an Apple certificate: the first time,
    right-click it and choose **Open**. It asks for the Mac password because the plugin goes in a system folder.
 3. Restart DaVinci Resolve.
@@ -138,14 +138,14 @@ The node is pointwise: each pixel depends only on itself. It never makes halos, 
 
 | Control | What it does |
 |---|---|
-| **Version** (top) | `v4.4.0`. Once a day it asks GitHub for the latest release. If there is one it reads **🟢 v3.1.0 → 3.x.y**, and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`) in the browser. It never installs anything itself |
+| **Version** (top) | `v4.5.0`. Once a day it asks GitHub for the latest release. If there is one it reads **🟢 v3.1.0 → 3.x.y**, and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`) in the browser. It never installs anything itself |
 | **Camera** · **Rileggi metadata** | the camera that was read. *Rileggi* re-reads the clip, sets every control back to the camera values and writes the clip's metadata into the Media Pool |
 | **Ripresa** (shot) · **Decodifica** | *Clip* lets you change the controls; *Camera metadata* locks them to the shot values |
 | **Bilanciamento** (balance) · **Temperatura** · **Tint** | As shot or a preset. Bradford chromatic adaptation in linear light, from the white the camera recorded |
 | **Punto bianco** (white point) | Resolve's eyedropper: pick a point of the image that should be neutral and Temperatura and Tint set themselves, with the same maths as the render |
 | **Esposizione** (EI) | exposure index: double the EI = +1 stop |
 | **False color** | a box above Temperatura, one below Tint and one below Esposizione; see below |
-| **Spazio colore** (colour space) | three sub-groups. **Ingresso** (input): Spazio colore and Gamma entering the node, Rilevato (detected) and *Ripristina da camera*, Data level, Livello and *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* and the shooting references. **Uscita** (output): **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione and Mappatura gamut, Vibrance luci, Spazio colore and Gamma (like a Color Space Transform; *Timeline* does not convert), LUT size and export |
+| **Spazio colore** (colour space) | three sub-groups. **Ingresso** (input): Spazio colore and Gamma entering the node, Rilevato (detected), **Colori misurati** (measured colours) and Misura, *Ripristina da camera*, Data level, Livello and *Ripristina da clip*. **Senza metadata**: *Sblocca controlli* and the shooting references. **Uscita** (output): **Tone mapping** (Nessuno/CST, ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT), Compressione and Mappatura gamut, Vibrance luci, Spazio colore and Gamma (like a Color Space Transform; *Timeline* does not convert), LUT size and export |
 | **Toni** (tones) | Highlights, **Bianco** (stop), Soft Clip, Saturation (−100…+100). *Mostra tutti i controlli* adds Contrast, Shadows, Whites, Blacks, Vibrance and the **Zone** (Black, Shadow, Light, Specular with Exp, Sat, Range and Falloff, Contrast Pivot, *Zone* false color); they appear by themselves when the node uses them |
 | **Dati di ripresa** (shooting data) | read only: lens, focal length, aperture, focus, shutter, EI, WB, fps, ND, camera LUT |
 
@@ -187,6 +187,12 @@ the node starts neutral.
 **ProRes RAW.** Resolve develops it (*Camera Raw* panel) before the node. The node reads every frame header (as-shot
 white balance, gain, matrix, crop, recorder) and assumes *RAW to Log = None*, that is linear Rec.2020; a log chosen
 there has to be declared in *Spazio colore › Ingresso*. Details and limits: `docs/PRORES_RAW.md`.
+
+**Colori misurati (measured colours, 4.5.0).** The tick box in *Spazio colore › Ingresso* corrects a camera's colours
+with its ColorChecker measurement, like the flat EQ of a measured microphone: a white-preserving matrix for daylight and
+tungsten, interpolated on the shooting Kelvin. It is available only for measured cameras, and none is measured yet: no
+verifiable public measurement exists for the FX6, FX30, iPhone 17 Pro or Osmo Action 4 and 5 Pro. Off, the picture does
+not change. Research and how to measure a camera: [docs/CAMERAS.md](docs/CAMERAS.md).
 
 **Speed.** Opening a project does not read any file. Opening the panel waits at most half a second; a slow disk
 finishes in the background, with a 15-second limit. *Rileggi* answers within about 2 seconds.
@@ -323,7 +329,7 @@ yet tried in Fairlight.
 ## Updates and privacy
 
 - The **nodes** ask GitHub for this project's latest release at most once a day, in the background. The request
-  carries only the program version (`User-Agent: SLogMetaRaw/4.4.0`). To turn it off, create the empty file
+  carries only the program version (`User-Agent: SLogMetaRaw/4.5.0`). To turn it off, create the empty file
   `~/Library/Application Support/SLogMetaRaw/no_update_check`.
 - The **script** checks only when you click its version.
 - A click only opens a download link from this project's GitHub releases. Nothing is installed without you.
@@ -432,7 +438,8 @@ distributed; up to 3.1.x the curve was Thatcher Freeman's fit.
 
 The Creative node's measured film stocks come from Kodak and Fujifilm datasheets as digitised by
 [spektrafilm](https://github.com/andreavolpato/agx-emulsion) (Andrea Volpato, profiles CC BY-SA 4.0), reduced by
-`tools/creative/datasheets.py`; colour data (CIE observer, illuminants, rawtoaces training set) via colour-science (BSD-3).
+`tools/creative/datasheets.py`; colour data (CIE observer, illuminants, rawtoaces training set) via colour-science (BSD-3). The ColorChecker references
+of *Colori misurati* are X-Rite's "After November 2014" values, as in colour-science.
 
 Stabilize builds on [Gyroflow](https://github.com/gyroflow/gyroflow) by AdrianEddy and contributors (GPL-3.0) and its
 lens catalogue. The Noise node's spatial filter follows NeighShrink (Chen, Bui and Krzyżak, 2004).
