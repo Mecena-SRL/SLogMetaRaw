@@ -1,7 +1,7 @@
 # Graphify — mappa strutturale (dev, non pubblicata)
 
 Grafo di navigazione del repository: moduli, dipendenze fra loro, punto di ingresso. Rispecchia
-`main` alla 4.3.1 (4.3.1: pelo, polvere, graffi, scansione e colonna sonora delle copie nel Creative, scelte coerenti nell'Audio, moduli invariati; 4.3.0: solo contenuti del Creative (console, scansione, base, negativo), moduli invariati; 4.2.0: aggiunto `audio/` (Log MetaRaw Audio, VST3) e le tabelle del Creative per dispositivo, riversamento, ottica e supporti; 4.1.0: il nodo `creative/` sostituisce `detail/`; 4.0.0: aggiunti il nodo `noise/`, `clipdb.py` (acquisizione profonda) e `motion/` (Mecena Motion: Stabilize e Motion Blur, Rust + C++, build separata in `motion/release/build-mac.sh`); rimosso `develop/NoiseMask`; 4.0.1: `noise/NoiseEffect` usa il lettore di `develop/ClipMeta`). Va rigenerato quando cambia la struttura dei moduli, non a
+`main` alla 4.4.0 (4.4.0: aggiunto `prores_raw.py`, intestazioni dei fotogrammi ProRes RAW; audio e Creative senza nuovi moduli; 4.3.1: pelo, polvere, graffi, scansione e colonna sonora delle copie nel Creative, scelte coerenti nell'Audio, moduli invariati; 4.3.0: solo contenuti del Creative (console, scansione, base, negativo), moduli invariati; 4.2.0: aggiunto `audio/` (Log MetaRaw Audio, VST3) e le tabelle del Creative per dispositivo, riversamento, ottica e supporti; 4.1.0: il nodo `creative/` sostituisce `detail/`; 4.0.0: aggiunti il nodo `noise/`, `clipdb.py` (acquisizione profonda) e `motion/` (Mecena Motion: Stabilize e Motion Blur, Rust + C++, build separata in `motion/release/build-mac.sh`); rimosso `develop/NoiseMask`; 4.0.1: `noise/NoiseEffect` usa il lettore di `develop/ClipMeta`). Va rigenerato quando cambia la struttura dei moduli, non a
 ogni commit.
 
 ## Python — `slogmetaraw/` (lettura metadata, CLI, script Resolve)
@@ -10,6 +10,7 @@ ogni commit.
 __main__.py ──> extract.py ──> codec.py
    │                 ├──────> datalevel.py
    │                 ├──────> dji.py       (traccia djmd, protobuf per fotogramma)
+   │                 ├──────> prores_raw.py (intestazione prrf di ogni fotogramma ProRes RAW, sviluppo in Resolve)
    │                 ├──────> vendors.py   (chiavi QuickTime, XML Panasonic, Blackmagic/Apple, lettura compatibile)
    │                 ├──────> mp4.py
    │                 ├──────> mxf.py

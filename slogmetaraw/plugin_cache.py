@@ -122,7 +122,8 @@ def _record(r):
     shutter = resolve_io.shutter_text(m)
     if shutter and isinstance(m.get('shutter_angle'), (int, float)):
         shutter += ' (%g°)' % round(m['shutter_angle'], 1)
-    exposure = _join('ISO %s' % iso if iso else '',
+    raw_gain = ('guadagno RAW %+.2f EV' % m['raw_exposure_ev']) if isinstance(m.get('raw_exposure_ev'), (int, float)) else ''
+    exposure = _join('ISO %s' % iso if iso else '', raw_gain,
                      'EI %s' % m['exposure_index'] if m.get('exposure_index') and m.get('exposure_index') != iso else '',
                      'gain %s' % d['master_gain_db'] if m.get('master_gain_db') else '')
     wb = _join('%dK' % k + (' stimato' if estimated else ''), 'Tint %g' % tint,
@@ -133,7 +134,7 @@ def _record(r):
     labels = {'iris_fnumber': 'diaframma', 'focus_distance_m': 'fuoco', 'focal_length_mm': 'focale',
               'shutter_speed': 'shutter', 'shutter_angle': 'shutter', 'iso': 'ISO', 'exposure_index': 'EI',
               'master_gain_db': 'gain', 'white_balance_k': 'WB', 'tint': 'tint', 'nd_filter': 'ND',
-              'awb_mode': 'modo WB'}
+              'awb_mode': 'modo WB', 'raw_exposure_ev': 'guadagno RAW'}
     changes = ', '.join(dict.fromkeys(labels.get(key, key) for key in (r.get('changes') or {})))
     sampling = r.get('sampling') or {}
     partial = 1 if sampling.get('partial') else 0
@@ -154,6 +155,7 @@ def _record(r):
         'file_mtime_ns': file_mtime_ns,
         'supported': supported,
         # 0: nothing names the camera or its profile (recorders, DV): the node keeps its manual route
+        # a ProRes RAW always counts: Resolve develops it, so the encoding the node receives does not depend on the camera
         'camera_found': 0 if m.get('profile_source') == 'stimato' and not (m.get('manufacturer') or m.get('model')) else 1,
         'shot_temp': k,
         'shot_tint': tint,
@@ -166,8 +168,9 @@ def _record(r):
         **noise_format(m),
         'color_space': m.get('color_space') or '',
         # shown by the plugin (read-only fields)
-        'camera_name': ('%s %s' % (m.get('manufacturer') or '', model)).strip()
-                       + (' (%s)' % short if short and short != model else ''),
+        'camera_name': (('%s %s' % (m.get('manufacturer') or '', model)).strip()
+                        + (' (%s)' % short if short and short != model else ''))
+                       or (_join(m.get('raw_format'), m.get('raw_recorder')) if m.get('raw_format') else ''),
         'lens': m.get('lens') or '—',
         'focal': focal or '—',
         'iris': ('f/%.1f' % m['iris_fnumber']) if isinstance(m.get('iris_fnumber'), (int, float)) and m['iris_fnumber'] else '—',
@@ -176,6 +179,8 @@ def _record(r):
         'exposure': exposure or '—',
         'white_balance': wb,
         'color': _join(m.get('color_space'), 'lettura %s' % m['profile_source'] if m.get('profile_source') else '',
+                       'RAW to Log = Nessuno in Resolve' if m.get('raw_format') else '',
+                       'camera: %s' % m['raw_log_hint'] if m.get('raw_log_hint') else '',
                        'Data level %s' % m['data_level'] if m.get('data_level') else ''),
         # data level: everything the node needs to put the image on the scale the
         # capture gamma is defined on. Codes: -1 unknown, 0 Video (64-940), 1 Full.

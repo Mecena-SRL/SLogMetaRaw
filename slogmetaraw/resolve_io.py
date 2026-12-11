@@ -162,6 +162,13 @@ def notes_block(r):
             extra.append('%s: %s' % (label, v))
     if extra:
         lines.append(' · '.join(extra))
+    if m.get('raw_format') and not copied:
+        lines.append(' · '.join(x for x in (
+            '%s %s' % (m['raw_format'], m.get('raw_sensor') or ''),
+            'registratore %s' % m['raw_recorder'] if m.get('raw_recorder') else '',
+            'guadagno %+.2f EV' % m['raw_exposure_ev'] if isinstance(m.get('raw_exposure_ev'), (int, float)) else '',
+            'profilo di camera %s' % m['raw_log_hint'] if m.get('raw_log_hint') else '',
+            'in Resolve: RAW to Log = Nessuno') if x))
     if r.get('changes'):
         from .rtmd import display_value
         ch = ['%s %s→%s' % (k.replace('_', ' '), display_value(k, c['first']), display_value(k, c['last']))
@@ -367,16 +374,44 @@ def pair_clips(sources, targets):
     return list(zip(sources[:n], targets[:n])), abs(len(sources) - len(targets))
 
 
-def copy_result(r, source_name, target_path):
-    """A result for the target clip: the Sony values, filed under the target's path."""
+# what a ProRes RAW target keeps of its own reading: Resolve develops it, whatever the Sony file was recorded in
+RAW_OWN_KEYS = ('capture_gamma', 'color_primaries', 'color_space', 'profile_source', 'white_balance_k', 'tint',
+                'format_name', 'width', 'height', 'v_fourcc', 'v_width', 'v_height')
+
+
+def copy_result(r, source_name, target_path, raw=None):
+    """A result for the target clip: the Sony values, filed under the target's path.
+
+    raw: the target's own reading when it is a ProRes RAW. Its encoding, as-shot balance and frame facts stay;
+    the Sony profile becomes the hint of what the camera was set to."""
     c = copy.deepcopy(r)
     c['path'] = target_path
     c['copied_from'] = source_name
     c['meta']['format_name'] = ''
     for key in LEVEL_KEYS + ('level_note',):
         c['meta'].pop(key, None)
+    if raw and raw['meta'].get('raw_format'):
+        hint = c['meta'].get('color_space')
+        c['meta'].pop('tint', None)
+        for key, value in raw['meta'].items():
+            if key.startswith('raw_') or key in RAW_OWN_KEYS:
+                c['meta'][key] = value
+        if hint and hint != c['meta'].get('color_space'):
+            c['meta']['raw_log_hint'] = hint
     c['sections'] = []
     return c
+
+
+def _own_raw_reading(path):
+    """The target's own reading when it is a ProRes RAW, else None (a quick read: first and last frame)."""
+    if not path.lower().endswith('.mov'):
+        return None
+    try:
+        from . import extract
+        r = extract.read_clip(path, max_samples=2)
+    except Exception:   # unreadable or damaged: the copy goes on with the Sony values alone, as before
+        return None
+    return r if r['meta'].get('raw_format') else None
 
 
 def apply_copy(target, r, source_name, overwrite=True, add_tags=True):
@@ -384,5 +419,5 @@ def apply_copy(target, r, source_name, overwrite=True, add_tags=True):
     path = any_clip_path(target)
     if not path:
         raise ValueError('no file path')
-    return apply_to_clip(target, copy_result(r, source_name, path), set_color_space=False,
+    return apply_to_clip(target, copy_result(r, source_name, path, _own_raw_reading(path)), set_color_space=False,
                          overwrite=overwrite, add_tags=add_tags, set_data_level=False)

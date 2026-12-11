@@ -38,7 +38,7 @@
   {
    "id": "sub.read",
    "label": "Lettura metadata camere",
-   "text": "Parser MP4/MOV/MXF/MPEG; Sony da NRT e RTMD, DJI dalla traccia djmd, Panasonic e Blackmagic/Apple dalle chiavi QuickTime, ogni altra camera con la lettura compatibile (profilo per nome, poi descrizione colore del codec); normalizzazione dei risultati; modalità a riga di comando.",
+   "text": "Parser MP4/MOV/MXF/MPEG; Sony da NRT e RTMD, DJI dalla traccia djmd, ProRes RAW dalle intestazioni dei fotogrammi (sviluppo in Resolve), Panasonic e Blackmagic/Apple dalle chiavi QuickTime, ogni altra camera con la lettura compatibile (profilo per nome, poi descrizione colore del codec); normalizzazione dei risultati; modalità a riga di comando.",
    "basis": "intenzione",
    "modules": [
     "slogmetaraw/__init__.py",
@@ -50,6 +50,7 @@
     "slogmetaraw/rtmd.py",
     "slogmetaraw/vendors.py",
     "slogmetaraw/dji.py",
+    "slogmetaraw/prores_raw.py",
     "slogmetaraw/codec.py",
     "slogmetaraw/camera.py",
     "slogmetaraw/datalevel.py"

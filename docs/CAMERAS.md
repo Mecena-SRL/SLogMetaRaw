@@ -14,6 +14,7 @@ Ogni lettura dichiara quanto è affidabile (campo `profile_source`, riga *Lettur
 |---|---|
 | **tarata** | un lettore specifico, provato su clip reali di quella camera |
 | **compatibile** | il nome del profilo (V-Log, F-Log2, N-Log, C-Log3, LogC, HLG…) è scritto in un campo qualsiasi dei metadata QuickTime (chiavi `mdta`, atomi `udta`, box `logs`) |
+| **raw** | ProRes RAW: la codifica la decide lo sviluppo di Resolve (*RAW to Log*), non la camera; il nodo assume Rec.2020 lineare (`docs/PRORES_RAW.md`) |
 | **stimata** | nessun profilo nei metadata: decide la descrizione colore del codec (VUI H.264/HEVC, box `colr`, estensione MPEG-2); Rec.709 se tace |
 
 Una lettura *stimata* senza marca né modello (registratori esterni, DV, file sconosciuti) non viene usata dal nodo: resta

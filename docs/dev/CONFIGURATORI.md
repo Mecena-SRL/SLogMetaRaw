@@ -303,3 +303,12 @@ matrice di ripresa è adattata come un IDT sulle riflettanze di rawtoaces (Malle
 Corretto il segno dei punti di stampa (più rosso = più ciano, come dice il pannello). Menu *Ingresso (IDT)* con tutti i
 Log delle camere. Aperto: schede del bianco e nero e delle pellicole storiche, luce sbagliata per la pellicola (T al
 sole senza 85), interimage misurato, prova in Resolve. Dettagli: `docs/creative/SCHEDE_TECNICHE.md`.
+
+### ProRes RAW (11/12/2026, non rilasciato)
+
+Richiesta di Ivan: lettura completa del ProRes RAW e sviluppo coerente nei plugin. Decisione: Resolve sviluppa il RAW
+prima del nodo, quindi il lettore (`slogmetaraw/prores_raw.py`) legge l'intestazione `prrf` di ogni fotogramma come
+riferimento e il nodo assume *RAW to Log = Nessuno* (Rec.2020 lineare, dedotto dallo sviluppo standard Apple), senza
+Data Level; il profilo registrato dalla camera resta come indicazione. Aperto: prova su una clip vera (iPhone 17 Pro,
+FX6/FX30 da Atomos), verifica in Resolve dello spazio con *Nessuno*, posizione reale delle estensioni `psim` (ISO?),
+lettura del *RAW to Log* scelto in Resolve se l'API lo espone. Dettagli: `docs/PRORES_RAW.md`.

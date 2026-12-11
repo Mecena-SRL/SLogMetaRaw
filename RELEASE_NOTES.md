@@ -8,6 +8,13 @@
   perché per FX6, FX30, iPhone 17 Pro e Osmo Action 4 e 5 Pro non esistono misure pubbliche verificabili (ricerca in
   `docs/CAMERAS.md`). `tools/camera_colour.py` calcola il profilo da uno still della carta. Spenta, l'immagine non
   cambia.
+- **ProRes RAW**: lo script e i nodi leggono l'intestazione di ogni fotogramma `aprn`/`aprh` (registratore o encoder,
+  sensore e area utile, Bayer, livelli, bilanciamento as-shot in Kelvin e fattori R/B, matrice camera → XYZ, guadagno,
+  curva) e marca e modello dalle chiavi `com.apple.proapps.*`; bilanciamento e guadagno sono campionati lungo la clip.
+  Prima un ProRes RAW senza profilo nei metadata veniva preso per Rec.709. Ora il nodo assume lo sviluppo di Resolve con
+  *RAW to Log = Nessuno* (Rec.2020 lineare), non corregge il Data Level e riconosce anche il file di un registratore
+  senza marca né modello. La copia dagli originali Sony su un ProRes RAW tiene la codifica di Resolve. Provato su file
+  sintetici, non ancora su clip vere: `docs/PRORES_RAW.md`. L'uscita Rec.709 delle clip non RAW non cambia.
 - **Audio, il microfono disegnato**: in *Ripresa* il microfono in uso compare accanto al frontale del registratore se è
   corto e tozzo (U 47, C12, RCA 44 e 77, Shure 55, MD 421, AKG D 25, carbone, cristallo, electret), sotto se è lungo
   (fucile MKH 416, SM58, EV 635A, dinamico economico, tromba acustica). Nell'altro spazio la sua scheda: che microfono è
