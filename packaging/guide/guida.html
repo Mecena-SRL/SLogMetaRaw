@@ -634,7 +634,9 @@ full → video:  x' = x · 1023/876 − 64/876</div>
       <h2>Acquisizione profonda</h2>
       <p>Spunta nella finestra dello script (o <code>--deep</code>): ogni clip passa anche da <code>mecena-clipdb</code>, che
       salva giroscopio, accelerometro, orientamento, readout e obiettivo di ogni fotogramma nel <b>MecenaClipDB</b>, letto da
-      Stabilize. Conviene all'ingest, con le schede collegate. Più lenta (fino a 180 s per clip).</p>
+      Stabilize. Conviene all'ingest, con le schede collegate. Più lenta (fino a 180 s per clip). <b>Trova associazioni</b>
+      abbina ProRes RAW e clip di registratore alla clip della camera (timecode, orari, ordine): <b>Copia sulle clip</b>
+      ne scrive obiettivo, diaframma, ISO e shutter, <b>Collega giroscopio</b> la collega per Stabilize.</p>
       <p class="note">Stabilize e Motion Blur (Mecena Motion) sono nel pkg macOS, solo Apple silicon; su Linux e Windows
       non ci sono. Nessuno dei tre nodi è ancora provato in Resolve su clip reali.</p>
     </div>
