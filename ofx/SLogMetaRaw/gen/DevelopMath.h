@@ -121,6 +121,8 @@ struct DevelopParams {
     float gcLim[3];    // its distance limit per channel
     float gcPwr;       // its power
     int gmOn;          // Mappatura gamut: 1 = saturation compression into the output gamut before the rendering
+    int mcOn;          // Colori misurati: 1 = the camera's measured correction (tools/camera_colour.py)
+    float mc[9];       // its white-preserving matrix in XYZ D65, at the Kelvin of the shot
 };
 
 // ---- math/Transfer.h
@@ -1415,6 +1417,7 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
                     sm_encode(lin.z, p.nodeGamma));
     lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
     SMf3 xyz = sm_to_xyz(lin, p.nodeSpace);
+    if (p.mcOn != 0) xyz = sm_mul(p.mc, 0, xyz);   // Colori misurati
 
     // white balance: von Kries in Bradford LMS, as-shot white -> chosen white
     SMf3 lms = sm_mul(SM_BRADFORD, 0, xyz);
@@ -3268,6 +3271,24 @@ static inline void sm_locus_uv(double t, double* u, double* v, double* nu, doubl
     *nu = -dv / len;   // unit normal towards +v: a greener illuminant
     *nv = du / len;
     if (*nv < 0.0) { *nu = -*nu; *nv = -*nv; }
+}
+// Colori misurati: one light a camera was measured under on a ColorChecker (tools/camera_colour.py, gen/CameraColour.h)
+struct SMCameraMeasure { float kelvin; float m[9]; float deBefore; float deAfter; };
+// The measures m[0..count), by rising mired, at the Kelvin of the shot: linear in mired between the two around it,
+// held past the ends (tools/camera_colour.matrix_for).
+static inline void sm_set_measured(DevelopParams* p, const SMCameraMeasure* m, int count, double kelvin) {
+    const double mired = 1e6 / kelvin;
+    int lo = 0, hi = 0;
+    double t = 0.0;
+    if (mired > 1e6 / m[0].kelvin) {
+        lo = hi = count - 1;
+        for (int i = 0; i + 1 < count; ++i) {
+            const double a = 1e6 / m[i].kelvin, b = 1e6 / m[i + 1].kelvin;
+            if (mired <= b) { lo = i; hi = i + 1; t = (mired - a) / (b - a); break; }
+        }
+    }
+    for (int k = 0; k < 9; ++k) p->mc[k] = (float)((1.0 - t) * m[lo].m[k] + t * m[hi].m[k]);
+    p->mcOn = 1;
 }
 static inline void sm_uv_xyz(double u, double v, double out[3]) {
     const double d = 2.0 * u - 8.0 * v + 4.0, x = 3.0 * u / d, y = 2.0 * v / d;

@@ -88,6 +88,40 @@ int main(int argc, char** argv)
         }
         return 0;
     }
+    if (argc == 2 && !strcmp(argv[1], "--measured")) {
+        // "r g b nodeSpace nodeGamma outSpace outGamma m0..m8": the develop with Colori misurati on
+        double v[16];
+        while (scanf("%lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf", v, v + 1, v + 2, v + 3, v + 4,
+                     v + 5, v + 6, v + 7, v + 8, v + 9, v + 10, v + 11, v + 12, v + 13, v + 14, v + 15) == 16) {
+            DevelopParams p = {};
+            p.nodeSpace = (int)v[3]; p.nodeGamma = (int)v[4]; p.outSpace = (int)v[5]; p.outGamma = (int)v[6];
+            p.convert = (p.outSpace != p.nodeSpace || p.outGamma != p.nodeGamma) ? 1 : 0;
+            p.expo = 1.0f;
+            sm_set_white_balance(&p, 5600.0, 0.0, 5600.0, 0.0);
+            p.mcOn = 1;
+            for (int k = 0; k < 9; ++k) p.mc[k] = (float)v[7 + k];
+            const SMf3 o = sm_develop(smf3((float)v[0], (float)v[1], (float)v[2]), p);
+            printf("%.9g %.9g %.9g\n", o.x, o.y, o.z);
+        }
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--measured-matrix")) {
+        // "kelvin count (k m0..m8)*count": sm_set_measured's matrix
+        double kelvin;
+        int count;
+        while (scanf("%lf %d", &kelvin, &count) == 2 && count > 0 && count <= 8) {
+            SMCameraMeasure m[8] = {};
+            for (int i = 0; i < count; ++i) {
+                if (scanf("%f", &m[i].kelvin) != 1) return 1;
+                for (int k = 0; k < 9; ++k)
+                    if (scanf("%f", &m[i].m[k]) != 1) return 1;
+            }
+            DevelopParams p = {};
+            sm_set_measured(&p, m, count, kelvin);
+            for (int k = 0; k < 9; ++k) printf("%.9g%c", p.mc[k], k == 8 ? '\n' : ' ');
+        }
+        return 0;
+    }
     const bool dump = argc == 2 && !strcmp(argv[1], "--dump-tone");
     const bool curve = argc == 5 && !strcmp(argv[1], "--curve");
     std::string line;

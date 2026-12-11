@@ -6,6 +6,7 @@
 
 #include "ofxColour.h"
 #include "../common/ColourSpaces.h"
+#include "CameraColour.h"
 #include "ToneParams.h"
 
 bool DevelopEffect::buildParams(double p_Time, DevelopParams& p, std::string* p_NodeInfo, std::string* p_LevelInfo)
@@ -111,6 +112,8 @@ bool DevelopEffect::buildParams(double p_Time, DevelopParams& p, std::string* p_
     p.expo = (shotEI > 0.0 && ei > 0.0) ? (float)(ei / shotEI) : 1.0f;
     sm_set_white_balance(&p, m_ShotTemp->getValue(), m_ShotTint->getValue(), m_Temp->getValueAtTime(p_Time),
                          m_Tint->getValueAtTime(p_Time));
+    // Colori misurati: measured under the light of the shot, so read at its Kelvin, before the balance moves it
+    if (m_MeasuredColour->getValue()) setCameraColour(m_CamProfile->getValue(), m_ShotTemp->getValue(), &p);
 
     int fc = 0;
     if (m_FcExposure->getValue()) fc = 1;

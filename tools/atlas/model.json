@@ -89,7 +89,7 @@
   {
    "id": "sub.develop",
    "label": "Plugin OFX · Develop",
-   "text": "Nodo principale: sviluppo del segnale secondo i metadata della clip. Codice C++ non estratto.",
+   "text": "Nodo principale: sviluppo del segnale secondo i metadata della clip. Colori misurati: una matrice per camera misurata su ColorChecker (tools/camera_colour.py), applicata dopo la decodifica solo con la spunta; nessuna camera misurata all'11/12/2026. Codice C++ non estratto.",
    "basis": "intenzione",
    "modules": [],
    "refs": [

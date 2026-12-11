@@ -81,6 +81,10 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
     defineChoice(d, page, "inputSpace", "Spazio colore", spaceOpts, 1 + kSpaceCount, 0, inputHint, input);
     defineChoice(d, page, "inputGamma", "Gamma", gammaOpts, 1 + kGammaCount, 0, inputHint, input);
     defineInfo(d, page, input, "nodeInfo", "Rilevato");
+    defineCheck(d, page, "measuredColour", "Colori misurati", false,
+                "Corregge i colori della camera con la sua misura su ColorChecker, come l'equalizzazione piatta di un "
+                "microfono misurato. Si attiva solo per le camere misurate; spenta, l'immagine non cambia", input);
+    defineInfo(d, page, input, "measuredInfo", "Misura");
     defineButton(d, page, "inputReset", "Ripristina da camera",
                  "Riporta Spazio colore e Gamma in ingresso ad Automatico, i valori con cui ha girato la camera", input);
     static const char* levelOpts[] = { "Automatico", "Full (0-1023)", "Video (64-940)", "Nessuna correzione" };
@@ -182,6 +186,7 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
     defineHiddenInt(d, page, "camGamma", -1);
     defineHiddenInt(d, page, "levelRequired", -1);
     defineHiddenInt(d, page, "levelHost", -1);
+    defineHiddenInt(d, page, "camProfile", -1);
     if (claimName("metaValid")) {
         BooleanParamDescriptor* valid = d.defineBooleanParam("metaValid");
         valid->setDefault(false);

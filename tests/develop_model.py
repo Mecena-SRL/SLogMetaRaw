@@ -336,8 +336,8 @@ def develop(rgb, node_space, node_gamma, shot=(5600, 0, 800),
             tone=None, decode_meta=False,
             level_fix=0, level_space=0, level_gamma=0, level_gain=1.0, level_offset=0.0,
             fc_mode=0, fc_u=0.0, fc_v=0.0, fc_ku=0.0, fc_kv=0.0, fc_tu=0.0, fc_tv=0.0, drt=0, hl_vib=0.0,
-            rgc='rendering', gmap='rendering'):
-    """sm_develop. tone: the Toni and Zone panel values by OFX name (tests/model/tone.CONTROLS). rgc / gmap: Compressione
+            rgc='rendering', gmap='rendering', mc=None):
+    """sm_develop. mc: the Colori misurati matrix (3 rows), None when off. tone: the Toni and Zone panel values by OFX name (tests/model/tone.CONTROLS). rgc / gmap: Compressione
     and Mappatura gamut (model/display.render); 'rendering' = the pair the rendering proposes."""
     from model import tone as T   # the tone model imports this module: import it late
     shot_k, shot_t, shot_ei = shot
@@ -356,6 +356,8 @@ def develop(rgb, node_space, node_gamma, shot=(5600, 0, 800),
         return [encode1(c, node_gamma) for c in lin]
     lin = [c * (ei / shot_ei) for c in lin]
     xyz = mul(MATS[node_space][0], lin)
+    if mc:
+        xyz = mul(mc, xyz)
     k, t = (PRESETS[wb_mode], 0.0) if wb_mode in PRESETS else (temp, tint)
     ws, wt = mul(BR, white_xyz(shot_k, shot_t)), mul(BR, white_xyz(k, t))
     r = [ws[i] / wt[i] for i in range(3)]

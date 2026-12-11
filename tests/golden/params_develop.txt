@@ -18,6 +18,8 @@ param:inputGroup|OfxParamTypeGroup|Ingresso||colourGroup|||||||||||||0
 param:inputSpace|OfxParamTypeChoice|Spazio colore|0|inputGroup|||||||||0|Cosa entra nel nodo. Automatico lo chiede a Resolve o lo legge dalla camera: cambialo solo se e sbagliato|Automatico,DaVinci WG,Rec.709,Rec.2020,P3 D65,P3 D60,P3 DCI,S-Gamut,S-Gamut3,S-Gamut3.Cine,ACES AP0,ACES AP1,V-Gamut,Apple Wide Gamut,D-Gamut,Cinema Gamut,ARRI WG3,ARRI WG4,RED WG,BMD WG Gen5,DJI D-Log M Gamut||
 param:inputGamma|OfxParamTypeChoice|Gamma|0|inputGroup|||||||||0|Cosa entra nel nodo. Automatico lo chiede a Resolve o lo legge dalla camera: cambialo solo se e sbagliato|Automatico,DaVinci Intermediate,Linear,Gamma 2.2,Gamma 2.4,Gamma 2.6,Rec.709,sRGB,SLog,SLog2,SLog3,ACEScct,V-Log,Apple Log,D-Log M,D-Log,F-Log,F-Log2,N-Log,C-Log2,C-Log3,LogC3,LogC4,Log3G10,BMD Film Gen5,HLG||
 param:nodeInfo|OfxParamTypeString|Rilevato|—|inputGroup||0|||||||0||||
+param:measuredColour|OfxParamTypeBoolean|Colori misurati|0|inputGroup|||||||||0|Corregge i colori della camera con la sua misura su ColorChecker, come l'equalizzazione piatta di un microfono misurato. Si attiva solo per le camere misurate; spenta, l'immagine non cambia|||
+param:measuredInfo|OfxParamTypeString|Misura|—|inputGroup||0|||||||0||||
 param:inputReset|OfxParamTypePushButton|Ripristina da camera||inputGroup||||||||||Riporta Spazio colore e Gamma in ingresso ad Automatico, i valori con cui ha girato la camera|||
 param:dataLevel|OfxParamTypeChoice|Data level|0|inputGroup|||||||||0|Scala di code value su cui Resolve ha decodificato la clip. Automatico usa l'attributo Data Level della clip: se e su Auto non correggo niente. Full o Video lo dichiari tu, utile su un ProRes esterno che nessun NLE segnala|Automatico,Full (0-1023),Video (64-940),Nessuna correzione||
 param:levelInfo|OfxParamTypeString|Livello|—|inputGroup||0|||||||0||||
@@ -97,6 +99,7 @@ param:camSpace|OfxParamTypeInteger||-1||1||||||||0||||
 param:camGamma|OfxParamTypeInteger||-1||1||||||||0||||
 param:levelRequired|OfxParamTypeInteger||-1||1||||||||0||||
 param:levelHost|OfxParamTypeInteger||-1||1||||||||0||||
+param:camProfile|OfxParamTypeInteger||-1||1||||||||0||||
 param:metaValid|OfxParamTypeBoolean||0||1||||||||0||||
 param:refSource|OfxParamTypeInteger||0||1||||||||0||||
 param:highlights|OfxParamTypeDouble||0||1||-100|100|||||||||

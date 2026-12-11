@@ -2,6 +2,12 @@
 
 ## In sviluppo
 
+- **Develop, Colori misurati**: nuova spunta in *Spazio colore › Ingresso* che corregge i colori di una camera con la
+  sua misura su ColorChecker, come l'equalizzazione piatta di un microfono misurato (matrice che conserva il bianco,
+  interpolata tra luce diurna e tungsteno sui Kelvin di ripresa). Si attiva solo per le camere misurate: oggi nessuna,
+  perché per FX6, FX30, iPhone 17 Pro e Osmo Action 4 e 5 Pro non esistono misure pubbliche verificabili (ricerca in
+  `docs/CAMERAS.md`). `tools/camera_colour.py` calcola il profilo da uno still della carta. Spenta, l'immagine non
+  cambia.
 - **Audio, il microfono disegnato**: in *Ripresa* il microfono in uso compare accanto al frontale del registratore se è
   corto e tozzo (U 47, C12, RCA 44 e 77, Shure 55, MD 421, AKG D 25, carbone, cristallo, electret), sotto se è lungo
   (fucile MKH 416, SM58, EV 635A, dinamico economico, tromba acustica). Nell'altro spazio la sua scheda: che microfono è

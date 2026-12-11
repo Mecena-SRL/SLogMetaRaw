@@ -51,6 +51,8 @@ DevelopEffect::DevelopEffect(OfxImageEffectHandle p_Handle)
         m_NodeInfo = fetchStringParam("nodeInfo");
         m_DataLevel = fetchChoiceParam("dataLevel");
         m_LevelInfo = fetchStringParam("levelInfo");
+        m_MeasuredColour = fetchBooleanParam("measuredColour");
+        m_MeasuredInfo = fetchStringParam("measuredInfo");
         m_BoundPath = fetchStringParam("boundPath");
         m_BoundId = fetchStringParam("boundId");
         m_ShotTemp = fetchDoubleParam("shotTemp");
@@ -58,6 +60,7 @@ DevelopEffect::DevelopEffect(OfxImageEffectHandle p_Handle)
         m_ShotEI = fetchDoubleParam("shotEI");
         m_CamSpace = fetchIntParam("camSpace");
         m_CamGamma = fetchIntParam("camGamma");
+        m_CamProfile = fetchIntParam("camProfile");
         m_LevelRequired = fetchIntParam("levelRequired");
         m_LevelHost = fetchIntParam("levelHost");
         m_MetaValid = fetchBooleanParam("metaValid");
@@ -145,7 +148,8 @@ void DevelopEffect::changedParam(const OFX::InstanceChangedArgs& p_Args, const s
         updateEnabledness();
     } else if (p_ParamName == "decodeUsing") {
         updateEnabledness();
-    } else if (p_ParamName == "inputSpace" || p_ParamName == "inputGamma" || p_ParamName == "dataLevel") {
+    } else if (p_ParamName == "inputSpace" || p_ParamName == "inputGamma" || p_ParamName == "dataLevel"
+               || p_ParamName == "measuredColour") {
         updateEnabledness();
         refreshNodeInfo();
     } else if (p_ParamName == "fcExposure" || p_ParamName == "fcTemperature" || p_ParamName == "fcTint"

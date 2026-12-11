@@ -323,6 +323,9 @@ class OfxHost(unittest.TestCase):
         values = self.run_host()
         self.assertEqual(values['metaValid'], '0')
         self.assertIn('percorso', values['status'])
+        self.assertEqual(values['measuredColour'], '0')   # Colori misurati: off, and nothing to measure with
+        self.assertEqual(values['enabled:measuredColour'], '0')
+        self.assertIn('Nessuna misura', values['measuredInfo'])
 
     def test_data_level_starts_on_automatico_and_corrects_nothing(self):
         """With no metadata the data level stage has nothing to go on, and a node that
@@ -344,6 +347,10 @@ class OfxHost(unittest.TestCase):
         self.assertEqual(values['metaValid'], '1')
         self.assertEqual(float(values['colorTemp']), 4000)
         self.assertEqual(float(values['exposure']), 4000)
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import camera_colour
+        measured = any(p['model'] == 'ILME-FX30' for p in camera_colour.PROFILES)
+        self.assertEqual(values['enabled:measuredColour'], '1' if measured else '0')
 
     def test_missing_cache_launches_isolated_resolve_python(self):
         """The OFX fallback must import its library even when PYTHONPATH is ignored."""

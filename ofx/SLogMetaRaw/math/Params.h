@@ -71,4 +71,6 @@ struct DevelopParams {
     float gcLim[3];    // its distance limit per channel
     float gcPwr;       // its power
     int gmOn;          // Mappatura gamut: 1 = saturation compression into the output gamut before the rendering
+    int mcOn;          // Colori misurati: 1 = the camera's measured correction (tools/camera_colour.py)
+    float mc[9];       // its white-preserving matrix in XYZ D65, at the Kelvin of the shot
 };

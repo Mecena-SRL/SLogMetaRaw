@@ -19,6 +19,7 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
                     sm_encode(lin.z, p.nodeGamma));
     lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
     SMf3 xyz = sm_to_xyz(lin, p.nodeSpace);
+    if (p.mcOn != 0) xyz = sm_mul(p.mc, 0, xyz);   // Colori misurati
 
     // white balance: von Kries in Bradford LMS, as-shot white -> chosen white
     SMf3 lms = sm_mul(SM_BRADFORD, 0, xyz);
