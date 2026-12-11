@@ -186,6 +186,10 @@ senza tone mapping la riporta identica. Le uscite di schermo (Rec.709, P3, Rec.2
 *Spazio colore › Senza metadata › Sblocca controlli* e scrivi EI, Kelvin e tinta di ripresa: i controlli si attivano e il nodo
 parte neutro.
 
+**ProRes RAW.** Lo sviluppa Resolve (pannello *Camera Raw*) prima del nodo. Il nodo legge l'intestazione di ogni
+fotogramma (bilanciamento as-shot, guadagno, matrice, crop, registratore) e assume *RAW to Log = Nessuno*, cioè Rec.2020
+lineare; un log scelto lì va dichiarato in *Spazio colore › Ingresso*. Dettagli e limiti: `docs/PRORES_RAW.md`.
+
 **Velocità.** Aprire un progetto non legge nessun file. Aprire il pannello aspetta al massimo mezzo secondo; un disco
 lento finisce in background, con un limite di 15 secondi. *Rileggi* risponde in circa 2 secondi al massimo.
 

@@ -19,14 +19,14 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-from . import codec, datalevel, dji, mp4, mxf, nrt, rtmd, vendors
+from . import codec, datalevel, dji, mp4, mxf, nrt, prores_raw, rtmd, vendors
 
 SF_DATALESS = 0x40000000  # macOS: only a placeholder on disk, the content lives in cloud storage
 
 # values tracked across the clip to report what changes while recording
 CHANGE_KEYS = ('iris_fnumber', 'focus_distance_m', 'focal_length_mm', 'shutter_speed',
                'shutter_angle', 'iso', 'exposure_index', 'master_gain_db', 'white_balance_k',
-               'tint', 'nd_filter', 'awb_mode')
+               'tint', 'nd_filter', 'awb_mode', 'raw_exposure_ev')
 PARTIAL_READ = 2048  # bytes per sampled rtmd frame (lens + camera sets come first)
 FIRST_READ = 1 << 20  # the first frame is read whole, but a damaged size must not pull in gigabytes
 FULL_SAMPLES = 24    # a record sampled this finely is complete (the script's reading)
@@ -35,7 +35,8 @@ MXF_WINDOWS = 12     # byte-scan windows when an MXF has no usable index
 
 PROFILE_SOURCE = {'tarato': 'tarata (camera provata su clip reali)',
                   'compatibile': 'compatibile (profilo trovato per nome nei metadata)',
-                  'stimato': 'stimata (nessun profilo nei metadata: descrizione colore del codec)'}
+                  'stimato': 'stimata (nessun profilo nei metadata: descrizione colore del codec)',
+                  'raw': 'ProRes RAW sviluppato da Resolve (RAW to Log = Nessuno: Rec.2020 lineare)'}
 
 
 class DatalessError(Exception):
@@ -252,6 +253,9 @@ def _read_mp4(f, out, interval, max_samples, deadline, lut):
     audio = m.track(handler=b'soun')
     if audio:
         meta.update(_audio_info(audio))
+    if video and prores_raw.is_prores_raw(meta.get('v_fourcc')):
+        _read_prores_raw(f, m, out, video, info, interval, max_samples, deadline)
+        return
     if m.track(handler=b'meta', codec=b'djmd'):
         _read_djmd(f, m, out, info, interval, max_samples, deadline)
         return
@@ -303,6 +307,31 @@ def _read_djmd(f, m, out, info, interval, max_samples, deadline):
 
     meta['manufacturer'] = 'DJI'
     _sample(out, order, read_one, deadline, min(_grid(n, meta.get('fps'), interval)[1], FULL_SAMPLES) if n else 0, n)
+
+
+def _read_prores_raw(f, m, out, video, info, interval, max_samples, deadline):
+    """ProRes RAW: camera keys as for any MOV, then the frame headers (first frame whole, balance and gain sampled)."""
+    meta = out['meta']
+    vendors.read(m, meta, info)
+    n = video.sample_count()
+    order = _sample_indices(n, meta.get('fps'), interval, max_samples)
+    offsets = video.sample_offsets(order)
+
+    def read_one(i):
+        if i not in offsets:
+            return None
+        h = prores_raw.parse_header(f.read_at(offsets[i], min(video.sample_size(i), prores_raw.HEADER_READ)))
+        if h is None:
+            return None
+        if i == 0:
+            meta.update(prores_raw.clip_values(h, meta.get('v_fourcc')))
+        return prores_raw.frame_values(h)
+
+    _sample(out, order, read_one, deadline, min(_grid(n, meta.get('fps'), interval)[1], FULL_SAMPLES) if n else 0, n)
+    if 'raw_format' not in meta:
+        meta['raw_format'] = prores_raw.FOURCCS[meta['v_fourcc']]
+        _warn(out, 'ProRes RAW: intestazione del primo fotogramma non leggibile.')
+    prores_raw.develop(meta)
 
 
 def _read_mpeg(f, out):
@@ -463,8 +492,9 @@ def _normalise(out):
     meta['capture_fps_value'] = cap
     fps = meta.get('fps') or _fps_value(meta.get('format_fps'))
     meta['sq'] = bool(cap and fps and abs(cap - fps) > 0.01)
-    meta['format_name'] = (_format_name(out['container'], meta.get('video_codec'), meta.get('width') or meta.get('v_width'))
-                           if sony else _plain_format(meta))
+    if not meta.get('raw_format'):
+        meta['format_name'] = (_format_name(out['container'], meta.get('video_codec'), meta.get('width') or meta.get('v_width'))
+                               if sony else _plain_format(meta))
     gamma = meta.get('capture_gamma')
     prim = meta.get('color_primaries')
     meta['color_space'] = _color_space(gamma, prim)
@@ -587,6 +617,26 @@ def _sections(out):
         ('Bit depth', g('audio_bits')),
         ('Channels', g('audio_channels')),
     ])))
+    if m.get('raw_format'):
+        ext = m.get('raw_extensions') or {}
+        sections.append(('PRORES RAW', rows([
+            ('Formato', '%s (versione %s)' % (m['raw_format'], m.get('raw_version', '?'))),
+            ('Registratore / encoder', m.get('raw_recorder') and '%s (%s)' % (m['raw_recorder'], m.get('raw_vendor'))),
+            ('Sensore', m.get('raw_sensor') and '%s, %s' % (m['raw_sensor'], m.get('raw_bayer'))),
+            ('Area utile (crop consigliato sx/dx/alto/basso)', m.get('raw_active') and '%s (%s)' % (
+                m['raw_active'], m.get('raw_crop'))),
+            ('Livelli lineari', m.get('raw_white_level') and 'nero %d, bianco %d' % (
+                m['raw_black_level'], m['raw_white_level'])),
+            ('Curva di linearizzazione', m.get('raw_curve')),
+            ('Bilanciamento as-shot', m.get('white_balance_k') and '%d K' % m['white_balance_k']),
+            ('Fattori di bilanciamento R / B', m.get('raw_wb_factors') and '%.4f / %.4f' % m['raw_wb_factors']),
+            ('Guadagno dopo la matrice', m.get('raw_gain') and '%g (%+.2f EV)' % (m['raw_gain'], m['raw_exposure_ev'])),
+            ('Matrice camera -> XYZ D65', m.get('raw_matrix') and ' '.join('%.4f' % v for v in m['raw_matrix'])),
+            ('Profilo indicato dalla camera', m.get('raw_log_hint')),
+            ('Estensioni', ' · '.join('%s=%s' % kv for kv in ext.items()) or None),
+            ('In Resolve', 'Camera Raw › RAW to Log = Nessuno per il nodo; un log scelto lì va dichiarato in '
+                           'Spazio colore › Ingresso'),
+        ])))
     sections.append(('DEVICE', rows([
         ('Manufacturer', g('manufacturer')),
         ('Model name', g('model')),

@@ -85,6 +85,8 @@ def gamma_scale(gamma, xml_gamma=None):
 
 def required_level(meta):
     """(level, why) - the scale the clip's content is on, from its capture gamma."""
+    if meta.get('raw_format'):
+        return None, '%s: Resolve sviluppa il RAW in virgola mobile, il Data Level non si applica' % meta['raw_format']
     gamma = meta.get('capture_gamma')
     xml_gamma = meta.get('xml_gamma')
     level = gamma_scale(gamma, xml_gamma)
