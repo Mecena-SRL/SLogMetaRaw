@@ -104,6 +104,49 @@ va sotto zero e la saturazione cresce. Lo script imposta Data Level = Full; con 
 Lo script non imposta ancora *Input Color Space* per le camere non Sony (in RCM la clip resta Rec.709 per Resolve):
 i nomi Resolve di V-Log, Apple Log e D-Log M non sono stati verificati.
 
+## Colori misurati
+
+Spunta *Spazio colore › Ingresso › Colori misurati* del Develop: corregge i colori di una camera con la sua misura su
+una ColorChecker, come l'equalizzazione piatta di un microfono misurato. Subito dopo la decodifica il nodo applica una
+matrice 3×3 in XYZ (D65) che conserva il bianco: il grigio, l'esposizione e il bilanciamento non cambiano, cambiano
+solo i colori. Ogni camera ha una matrice per luce misurata (diurna, tungsteno); il nodo le interpola in mired sui
+Kelvin di ripresa, come i due illuminanti di un profilo DNG. Spenta (di serie) l'immagine è identica al bit, Rec.709
+compreso. La riga *Misura* dice a quali luci è stata misurata la camera e l'errore medio della carta (CIEDE2000) prima e
+dopo; per una camera senza misura la spunta resta inattiva.
+
+**Camere misurate: nessuna (11/12/2026).** La spunta si attiva solo con una misura verificabile, e per le camere
+prioritarie non ne esiste una pubblica:
+
+| Camera | Cosa esiste | Perché non basta |
+|---|---|---|
+| Sony FX6 | sensibilità spettrali **misurate** della a7S III (stesso sensore riportato di FX3; FX6 non confermato da Sony), `AcademySoftwareFoundation/rawtoaces-data` v1.1.0, Apache-2.0; IDT ACES S-Log3 "da valori teorici", uguali per tutte le camere | la matrice interna camera → S-Gamut3 di Sony non è pubblica: le curve permettono una simulazione (3×3 ottimale ΔE00 medio 0,63 in D65, 0,77 in A; una sola matrice D65 usata in tungsteno 2,32), non una correzione delle clip |
+| Sony FX30 | sensibilità solo **stimate** da matrici Adobe (COLOR-Lab-Eilat, arXiv 2304.11549, senza licenza); matrice DNG uguale alla a6700 | nessuna misura né di sensore né di clip |
+| iPhone 17 Pro | Apple Log 2 white paper (Apple Wide Gamut R 0.725/0.301, G 0.221/0.814, B 0.068/−0.076, D65): una codifica, non una taratura; database Tominaga 2021 fermo all'iPhone 12 Pro Max | nessuna carta misurata pubblicata; un solo sviluppatore (forum Apple 854489, non verificato) riporta che Apple Log 2 ha circa 1,35× la saturazione del ProRes RAW decodificato. Pista: il ProRes RAW porta per fotogramma una matrice camera → XYZ di Apple (decoder FFmpeg `prores_raw`) |
+| Osmo Action 5 Pro | un fit su ColorChecker diurna e tungsteno (`thatcherfreeman/dwg-transforms`, "DJI Action 5 D-Log M to DWG", 2025) | nessun valore dei tasselli né errore pubblicato, firmware ignoto, grigio diverso (0,350 contro 0,414), **repository senza licenza** |
+| Osmo Action 4 | niente; LUT DJI propria (2023-08-02) | — |
+
+Altre fonti controllate senza queste camere: Jiang et al. 2013 (Zenodo 3245883), Open Film Tools HdM (Sony A7r),
+`ilia3101/SpectralMeasurements` (A7, A7 II), Zhao 2009, EPFL (5D Mk II), EBU Tech 3335 (nessuna FX), lab test CineD (senza
+numeri di colore), `jens-krause/dlogm-dctl` (ora MIT: solo Action 6 e Osmo 360 II, nessun dato dei tasselli). Riferimento
+di metodo: Academy IDT Calculator (`ampas/idt-calculator`, modalità prosumer). Ordine di grandezza atteso: su una
+camera raw una buona 3×3 porta la carta sotto ΔE00 1 (Kucuk et al. 2022: 0,94; root-polinomiale 0,69).
+
+### Misurare una camera
+
+1. ColorChecker Classic a 24 tasselli, luce uniforme, circa un terzo dell'inquadratura; ISO nativo, profilo log,
+   bilanciamento sul grigio della carta; grigio vicino al 18% della camera. Una ripresa in luce diurna e una in
+   tungsteno (alogena), con il firmware annotato.
+2. In Resolve: Log MetaRaw sulla clip, *Bilanciamento* As shot, *Colori misurati* spenta, *Rendering display* Nessuno,
+   *Uscita* ACES AP0 / Linear; esportare uno still TIFF a 16 bit non compresso.
+3. `python3 tools/camera_colour.py still.tif --angoli X,Y X,Y X,Y X,Y --kelvin 5600 --model ILME-FX6 --gamut 7`
+   (angoli in senso orario dal tassello marrone scuro). Stampa la voce da aggiungere a `PROFILES` in
+   `tools/camera_colour.py` con l'errore prima e dopo; poi `python3 tools/build_math.py`. `--model` è il modello come
+   compare nella riga *Camera* del nodo (ILME-FX6 in «Sony ILME-FX6 (FX6)»), `--gamut` il codice della tabella sopra.
+
+Lo strumento porta prima esposizione e bianco della carta sui tasselli neutri (il bilanciamento è del colorist, non del
+profilo), poi adatta la 3×3 ai riferimenti ColorChecker "After November 2014" (X-Rite, D50, come in colour-science),
+adattati a D65 con Bradford. Le carte e le clip restano fuori dal repository: entrano solo le matrici e la fonte.
+
 ## Aggiungere una camera
 
 1. Un lettore in `slogmetaraw/vendors.py` (chiavi QuickTime/XML) o un modulo come `dji.py` (tracce per fotogramma) che

@@ -2,6 +2,12 @@
 
 ## In sviluppo
 
+- **Develop, Colori misurati**: nuova spunta in *Spazio colore › Ingresso* che corregge i colori di una camera con la
+  sua misura su ColorChecker, come l'equalizzazione piatta di un microfono misurato (matrice che conserva il bianco,
+  interpolata tra luce diurna e tungsteno sui Kelvin di ripresa). Si attiva solo per le camere misurate: oggi nessuna,
+  perché per FX6, FX30, iPhone 17 Pro e Osmo Action 4 e 5 Pro non esistono misure pubbliche verificabili (ricerca in
+  `docs/CAMERAS.md`). `tools/camera_colour.py` calcola il profilo da uno still della carta. Spenta, l'immagine non
+  cambia.
 - **ProRes RAW**: lo script e i nodi leggono l'intestazione di ogni fotogramma `aprn`/`aprh` (registratore o encoder,
   sensore e area utile, Bayer, livelli, bilanciamento as-shot in Kelvin e fattori R/B, matrice camera → XYZ, guadagno,
   curva) e marca e modello dalle chiavi `com.apple.proapps.*`; bilanciamento e guadagno sono campionati lungo la clip.

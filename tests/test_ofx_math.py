@@ -75,6 +75,39 @@ class OfxMath(unittest.TestCase):
                              capture_output=True, text=True, check=True).stdout.splitlines()
         self.assertEqual([line.split()[0] for line in out], ['0', '0'])
 
+    def test_measured_colours_match_the_model(self):
+        """Colori misurati: the matrix acts on the decoded XYZ, as tests/develop_model.py does, on every camera gamut."""
+        rnd = random.Random(7)
+        rows, want = [], []
+        for space, gamma in ((7, 9), (8, 9), (12, 12), (19, 13), (11, 11)):
+            for _ in range(8):
+                rgb = [rnd.uniform(0.1, 0.8) for _ in range(3)]
+                mc = [[(1.0 if i == k else 0.0) + rnd.uniform(-0.15, 0.15) for k in range(3)] for i in range(3)]
+                rows.append(' '.join(repr(v) for v in rgb + [space, gamma, 1, 5] + [x for r in mc for x in r]))
+                want.append(dm.develop(rgb, space, gamma, out_space=1, out_gamma=5, mc=mc))
+        got = [[float(x) for x in line.split()] for line in self.run_exe(['--measured'], rows).splitlines()]
+        self.assertEqual(len(got), len(want))
+        for g, w, row in zip(got, want, rows):
+            for a, b in zip(g, w):
+                self.assertAlmostEqual(a, b, delta=2e-5, msg=row)
+
+    def test_the_measured_matrix_follows_the_kelvin_like_the_tool(self):
+        """sm_set_measured against tools/camera_colour.matrix_for: in mired between the lights, held past them."""
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import camera_colour as cc
+        rnd = random.Random(9)
+        measures = [{'kelvin': k, 'matrix': [[rnd.uniform(-1, 2) for _ in range(3)] for _ in range(3)]}
+                    for k in (6500, 4300, 3200)]
+        rows, kelvins = [], (12000, 6500, 5600, 4300, 3800, 3200, 2000)
+        for k in kelvins:
+            rows.append('%r 3 ' % k + ' '.join('%r ' % e['kelvin'] + ' '.join(repr(v) for r in e['matrix'] for v in r)
+                                                for e in measures))
+        out = self.run_exe(['--measured-matrix'], rows).splitlines()
+        for k, line in zip(kelvins, out):
+            want = [v for r in cc.matrix_for({'measures': measures}, k) for v in r]
+            for a, b in zip([float(x) for x in line.split()], want):
+                self.assertAlmostEqual(a, b, delta=1e-6, msg=k)
+
     def test_the_tone_policy_matches_the_model(self):
         """sm_set_tone (float32 fields computed in double) against model.tone.set_tone."""
         rnd = random.Random(11)

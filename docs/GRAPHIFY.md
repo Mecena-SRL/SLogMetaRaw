@@ -49,7 +49,8 @@ resolve_script/SLogMetaRaw.py   (entry point GUI eseguito dentro Resolve, usa ui
 ```
 Plugin.cpp  (registra le tre factory OFX, in quest'ordine: Develop, Creative (slot del Detail), Noise)
   ├──> develop/DevelopFactory.h ──> DevelopEffect, DevelopProcessor, DevelopSync,
-  │                                 BuildParams, ToneParams, ClipMeta, LutExport (DevelopLut.cpp)
+  │                                 BuildParams, ToneParams, ClipMeta, LutExport (DevelopLut.cpp),
+  │                                 CameraColour (Colori misurati: gen/CameraColour.h da tools/camera_colour.py)
   ├──> creative/CreativeFactory.h ──> CreativeEffect, CreativePanel (tabella del pannello), CreativeModel (tabelle
   │                                  dei processi → CreativeParams), CreativePresets (dispositivi, modelli, pellicole), CreativeSheets (pellicole
   │                                  dalle schede tecniche, generato da tools/creative/datasheets.py), CreativeEngine (CPU) | CreativeKernels (Metal)
@@ -129,6 +130,7 @@ packaging/linux/    build_plugin.sh, build_package.sh, build_packages.py (.deb/.
                      check_abi.py, install.sh, smoke_in_container.sh
 packaging/windows/  SLogMetaRaw.iss, build_package.ps1, install.ps1
 tools/               check_version.py, build_math.py (genera gen/DevelopMath.h da math/), aces2.py,
+                    camera_colour.py (Colori misurati: profili delle camere misurate su ColorChecker e strumento di misura),
                     lut_gamut.py (primarie native di una curva log da una LUT log → Rec.709),
                     make_guide_figures.py (grafici SVG delle guide in packaging/guide/img/)
 ```
@@ -149,10 +151,13 @@ versione prima di una release. Non pubblicati ancora nelle release notes.
   concettualmente specchiato in `common/` lato C++ per le stesse scale di codice.
 - `paths.py` e le cartelle di `common/Files.cpp` devono restare le stesse per sistema: cache e log
   scritti da un lato devono restare leggibili dall'altro.
-- `gen/DevelopMath.h` è generato da `math/` via `tools/build_math.py` (con `gen/GamutMatrices.h` e
-  `gen/Aces2Tables.h`): non va mai editato a mano.
+- `gen/DevelopMath.h` è generato da `math/` via `tools/build_math.py` (con `gen/GamutMatrices.h`,
+  `gen/Aces2Tables.h` e `gen/CameraColour.h`): non va mai editato a mano.
+- `gen/CameraColour.h` cerca la camera per il campo `model` del record della clip (`plugin_cache.py`) e per il codice
+  del gamut: cambiare il nome di un modello nel lettore spegne il suo profilo.
 
-_Ultimo aggiornamento: 26/11/2026 — aggiunti `creative/CreativeSheets.h` (generato) e `tools/creative/datasheets.py`
+_Ultimo aggiornamento: 11/12/2026 — aggiunti `develop/CameraColour`, `tools/camera_colour.py` e `gen/CameraColour.h`
+(Colori misurati, `docs/CAMERAS.md`). Prima, 26/11/2026 — aggiunti `creative/CreativeSheets.h` (generato) e `tools/creative/datasheets.py`
 (pellicole dalle schede tecniche, `docs/creative/SCHEDE_TECNICHE.md`). Prima, 26/11/2026 — aggiunto `shared/EraSetups.h` (setup d'epoca comuni a Creative e Audio). Prima, 24/11/2026 — `detail/` e `math/Detail*.h` sostituiti da `creative/` e `math/Creative.h`
 (nodo Creative). Prima, 24/11/2026 — rimosso `develop/NoiseMask` (Maschera rumore, 3.2.0-3.2.1: passa al plugin Noise;
 il record della clip conserva `noise_codec`). Prima, 15/11/2026 — aggiunto `math/Display.h` (rendering display del Develop), poi ACES 2.0

@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "ofxColour.h"
+#include "CameraColour.h"
 #include "ToneParams.h"
 #include "../common/ColourSpaces.h"
 #include "../common/Files.h"
@@ -147,6 +148,7 @@ void DevelopEffect::syncMetadata(MetaMode p_Mode)
             setIfDifferent(m_CamGamma, -1);
             setIfDifferent(m_LevelRequired, -1);
             setIfDifferent(m_LevelHost, -1);
+            setIfDifferent(m_CamProfile, -1);
         }
         if (m_Unlock->getValue()) setIfDifferent(m_RefSource, 2);
         updateEnabledness();
@@ -179,6 +181,7 @@ void DevelopEffect::syncMetadata(MetaMode p_Mode)
     setIfDifferent(m_ShotEI, meta.shotEI);
     setIfDifferent(m_CamSpace, meta.camSpace);
     setIfDifferent(m_CamGamma, meta.camGamma);
+    setIfDifferent(m_CamProfile, cameraProfile(meta.fields["model"], meta.camSpace));
     setIfDifferent(m_LevelRequired, meta.levelRequired);
     setIfDifferent(m_LevelHost, meta.levelHost);
     setIfDifferent(m_RefSource, 1);
@@ -250,6 +253,7 @@ void DevelopEffect::refreshNodeInfo()
     buildParams(0.0, p, &info, &level);
     if (!info.empty()) setText(m_NodeInfo, info);
     if (!level.empty()) setText(m_LevelInfo, level);
+    setText(m_MeasuredInfo, cameraProfileText(m_CamProfile->getValue(), m_ShotTemp->getValue()));
     composeStatus();
 }
 
@@ -262,6 +266,7 @@ void DevelopEffect::updateEnabledness()
     OFX::ValueParam* const controls[] = { m_WBMode, m_ColorSpace, m_Gamma, m_Rendering, m_HlVib, m_Temp, m_Tint, m_EI,
                                           m_WhitePick, m_GamutCompress, m_GamutMapping };
     for (OFX::ValueParam* c : controls) c->setEnabled(on);
+    m_MeasuredColour->setEnabled(on && cameraMeasured(m_CamProfile->getValue()));
     int gc = 0;
     m_GamutCompress->getValue(gc);
     for (OFX::DoubleParam* g : m_GamutParams) {

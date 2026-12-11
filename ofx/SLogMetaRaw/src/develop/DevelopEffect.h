@@ -88,6 +88,8 @@ private:
     OFX::StringParam* m_NodeInfo = nullptr;
     OFX::ChoiceParam* m_DataLevel = nullptr;
     OFX::StringParam* m_LevelInfo = nullptr;
+    OFX::BooleanParam* m_MeasuredColour = nullptr;
+    OFX::StringParam* m_MeasuredInfo = nullptr;
     // hidden, saved with the grade
     OFX::StringParam* m_BoundPath = nullptr;
     OFX::StringParam* m_BoundId = nullptr;
@@ -96,6 +98,7 @@ private:
     OFX::DoubleParam* m_ShotEI = nullptr;
     OFX::IntParam* m_CamSpace = nullptr;
     OFX::IntParam* m_CamGamma = nullptr;
+    OFX::IntParam* m_CamProfile = nullptr;   // Colori misurati: index in gen/CameraColour.h, -1 not measured
     OFX::IntParam* m_LevelRequired = nullptr;
     OFX::IntParam* m_LevelHost = nullptr;
     OFX::BooleanParam* m_MetaValid = nullptr;

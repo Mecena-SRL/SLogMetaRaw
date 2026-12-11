@@ -275,6 +275,16 @@ commutatori dei microfoni (`kPMicFilter`, `kPMicPattern`), usura (`kPAge`), equa
 (`kPCapture`, `kAuCaptures`). Restano: frontali fotorealistici, microfono disegnato. Aperto: prova in Fairlight e Logic, confronto con le
 macchine vere dei frontali dedotti (Studer, EL 3300, TC-D5M, cineprese, Neve, SSL, Mackie). Dettagli: `docs/audio/AUDIO.md`.
 
+### Colori misurati (11/12/2026, non rilasciato)
+
+Richiesta di Ivan: colori delle camere "linearizzati" come l'EQ piatto di un microfono, con una spunta attiva solo per
+le camere con dati. Decisione: matrice 3×3 in XYZ che conserva il bianco, una per luce misurata, interpolata in mired
+sui Kelvin di ripresa (`sm_set_measured` in `math/HostOnly.h`, applicata in `sm_develop`); profili solo da misure su
+ColorChecker (`tools/camera_colour.py` → `gen/CameraColour.h`), mai da simulazioni o fit senza licenza. Ricerca: nessuna
+camera prioritaria ha dati verificabili, quindi nessun profilo e spunta inattiva ovunque. Aperto: riprese della carta
+di Ivan (FX6, FX30, iPhone 17 Pro, Action 4 e 5 Pro, diurna e tungsteno), prova in Resolve dello still ACES AP0 /
+Linear, matrice per fotogramma del ProRes RAW iPhone come confronto. Dettagli: `docs/CAMERAS.md`, «Colori misurati».
+
 ### Setup d'epoca (26/11/2026, non rilasciato)
 
 Decisione: una sola lista `shared/EraSetups.h`, letta per nome da Creative e Audio (stesso indice nei due plugin),
