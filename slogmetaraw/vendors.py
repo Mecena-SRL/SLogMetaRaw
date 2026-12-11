@@ -122,7 +122,7 @@ def _blackmagic(keys, meta):
 
 
 def _apple(keys, meta):
-    model = _text(keys.get('com.apple.quicktime.model'))
+    model = _text(keys.get('com.apple.quicktime.model')) or _text(keys.get('com.apple.proapps.modelname'))
     make = _text(keys.get('com.apple.quicktime.make')) or _text(keys.get('com.apple.proapps.manufacturer'))
     if make:
         meta['manufacturer'] = re.sub(r'\s+Inc\.?$', '', make)

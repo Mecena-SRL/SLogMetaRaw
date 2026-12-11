@@ -184,6 +184,10 @@ mapping brings it back identical. Display outputs (Rec.709, P3, Rec.2020) are un
 *Spazio colore › Senza metadata › Sblocca controlli* and type the shooting EI, Kelvin and tint: the controls come alive, and
 the node starts neutral.
 
+**ProRes RAW.** Resolve develops it (*Camera Raw* panel) before the node. The node reads every frame header (as-shot
+white balance, gain, matrix, crop, recorder) and assumes *RAW to Log = None*, that is linear Rec.2020; a log chosen
+there has to be declared in *Spazio colore › Ingresso*. Details and limits: `docs/PRORES_RAW.md`.
+
 **Speed.** Opening a project does not read any file. Opening the panel waits at most half a second; a slow disk
 finishes in the background, with a 15-second limit. *Rileggi* answers within about 2 seconds.
 
