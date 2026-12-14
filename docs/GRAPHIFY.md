@@ -50,7 +50,7 @@ resolve_script/SLogMetaRaw.py   (entry point GUI eseguito dentro Resolve, usa ui
 
 ```
 Plugin.cpp  (registra le tre factory OFX, in quest'ordine: Develop, Creative (slot del Detail), Noise)
-  ├──> develop/DevelopFactory.h ──> DevelopEffect, DevelopProcessor, DevelopSync,
+  ├──> develop/DevelopFactory.h ──> DevelopEffect, DevelopProcessor (CPU | metal/DevelopKernel | opencl/OpenCL), DevelopSync,
   │                                 BuildParams, ToneParams, ClipMeta, LutExport (DevelopLut.cpp),
   │                                 CameraColour (Colori misurati: gen/CameraColour.h da tools/camera_colour.py)
   ├──> creative/CreativeFactory.h ──> CreativeEffect, CreativePanel (tabella del pannello), CreativeModel (tabelle
@@ -58,6 +58,9 @@ Plugin.cpp  (registra le tre factory OFX, in quest'ordine: Develop, Creative (sl
   │                                  dalle schede tecniche, generato da tools/creative/datasheets.py), CreativeEngine (CPU) | CreativeKernels (Metal)
   └──> noise/NoiseFactory.h     ──> NoiseEffect, NoiseEngine (CPU: temporale + wavelet) | NoiseKernels (Metal), NoiseProfiles, develop/ClipMeta (lettura clip)
                                     (tabella camere e formati, docs/DENOISE.md)
+
+opencl/  (Windows/Linux, solo Develop: OpenCLApi.h = entry point OpenCL 1.2 caricati a runtime, OpenCL.cpp = programma
+          per contesto e kernel, kernels/Develop.cl; acceso con SLOGMETARAW_OPENCL=1, tests/opencl_test.cpp su PoCL)
 
 common/  (condiviso dai nodi)
   ClipCache, ColourSpaces, Files, FlatJson, ImageLayout, ParamDefs, Update, UpdateBadge,
@@ -154,11 +157,14 @@ versione prima di una release. Non pubblicati ancora nelle release notes.
 - `paths.py` e le cartelle di `common/Files.cpp` devono restare le stesse per sistema: cache e log
   scritti da un lato devono restare leggibili dall'altro.
 - `gen/DevelopMath.h` è generato da `math/` via `tools/build_math.py` (con `gen/GamutMatrices.h`,
-  `gen/Aces2Tables.h` e `gen/CameraColour.h`): non va mai editato a mano.
+  `gen/Aces2Tables.h`, `gen/CameraColour.h`, `gen/MetalSource.inc` e `gen/OpenCLSource.inc`): non va mai editato a mano.
+  `math/` deve restare C valido per C++, Metal e OpenCL C 1.2 (`SM_GPU`, `SM_PPTR` per i puntatori nei parametri,
+  nessun nome riservato come `local` o `pipe`).
 - `gen/CameraColour.h` cerca la camera per il campo `model` del record della clip (`plugin_cache.py`) e per il codice
   del gamut: cambiare il nome di un modello nel lettore spegne il suo profilo.
 
-_Ultimo aggiornamento: 11/12/2026 — aggiunti `develop/CameraColour`, `tools/camera_colour.py` e `gen/CameraColour.h`
+_Ultimo aggiornamento: 14/12/2026 — aggiunti `opencl/` (OpenCLApi.h, OpenCLKernels.h, OpenCL.cpp, kernels/Develop.cl),
+`gen/OpenCLSource.inc` e `tests/opencl_test.cpp` (render GPU OpenCL del Develop su Windows/Linux, #11). Prima, 11/12/2026 — aggiunti `develop/CameraColour`, `tools/camera_colour.py` e `gen/CameraColour.h`
 (Colori misurati, `docs/CAMERAS.md`). Prima, 26/11/2026 — aggiunti `creative/CreativeSheets.h` (generato) e `tools/creative/datasheets.py`
 (pellicole dalle schede tecniche, `docs/creative/SCHEDE_TECNICHE.md`). Prima, 26/11/2026 — aggiunto `shared/EraSetups.h` (setup d'epoca comuni a Creative e Audio). Prima, 24/11/2026 — `detail/` e `math/Detail*.h` sostituiti da `creative/` e `math/Creative.h`
 (nodo Creative). Prima, 24/11/2026 — rimosso `develop/NoiseMask` (Maschera rumore, 3.2.0-3.2.1: passa al plugin Noise;

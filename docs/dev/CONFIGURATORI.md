@@ -321,3 +321,17 @@ prove in ordine timecode > orario > sequenza, esclusioni per modello/seriale/gio
 solo su richiesta, incerte solo con spunta; giroscopio con `mecena-clipdb link`. Timecode `tmcd` dei MOV nel lettore.
 Aperto: prova con una coppia vera camera + Atomos, valori per fotogramma con l'offset (ora primo fotogramma +
 variazioni), mappa del sensore UHD/DCI in Stabilize, cartelle come prova (oggi solo il giorno).
+
+### GPU OpenCL su Windows e Linux, nodo Develop (14/12/2026, non rilasciato)
+
+Obiettivo della #11 (accelerazione GPU fuori da macOS). Decisione: **OpenCL C 1.2** prima di CUDA, perché copre NVIDIA,
+AMD e Intel con un solo kernel e si verifica in CI senza GPU (PoCL esegue OpenCL sulla CPU). `math/` resta un'unica
+fonte per C++, Metal e OpenCL: `SM_GPU` per il codice solo host, `SM_PPTR` per i puntatori dentro i parametri (in OpenCL
+la struct è una copia privata, le tabelle stanno in `__constant`), `sm_mul_p` per la matrice di Colori misurati, nomi
+riservati rinominati (`pipe` → `pipeGlow`, `local` → `tl`); `tools/build_math.py` genera `gen/OpenCLSource.inc` con i
+typedef delle struct. OpenCL è caricato a runtime (`opencl/OpenCLApi.h`): nessun SDK per compilare, nessun driver
+richiesto per caricare il plugin. Il nodo offre OpenCL a Resolve solo con `SLOGMETARAW_OPENCL=1`.
+Verificato: `tests/opencl_test.cpp` (25 configurazioni di `metal_test.mm` + Colori misurati, righe con padding) su PoCL,
+differenza massima 3,3·10⁻⁶, nessuna FMA; suite completa verde. Non verificato: Resolve reale su Windows/Linux in
+modalità OpenCL, GPU vere (driver NVIDIA/AMD/Intel), prestazioni. Aperto: CUDA (modalità di default di Resolve con
+NVIDIA), Creative e Noise in OpenCL, accensione di default dopo la prova in Resolve.

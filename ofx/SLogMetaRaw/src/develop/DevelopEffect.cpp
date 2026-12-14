@@ -222,9 +222,11 @@ void DevelopEffect::render(const OFX::RenderArguments& p_Args)
     if (!dst || !src) OFX::throwSuiteStatusException(kOfxStatErrValue);
     if (src->getPixelDepth() != dst->getPixelDepth() || src->getPixelComponents() != dst->getPixelComponents())
         OFX::throwSuiteStatusException(kOfxStatErrValue);
-    // the Metal kernel walks dst with the src geometry; the CPU path addresses each image on its own
+    // the Metal and OpenCL kernels walk dst with the src geometry; the CPU path addresses each image on its own
 #ifdef __APPLE__
     if (p_Args.isEnabledMetalRender && !sameLayout(*src, *dst)) OFX::throwSuiteStatusException(kOfxStatErrImageFormat);
+#else
+    if (p_Args.isEnabledOpenCLRender && !sameLayout(*src, *dst)) OFX::throwSuiteStatusException(kOfxStatErrImageFormat);
 #endif
     DevelopParams params;
     buildParams(p_Args.time, params);

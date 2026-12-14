@@ -9,6 +9,7 @@
 #include "DevelopEffect.h"
 #include "LutExport.h"
 #include "ToneParams.h"
+#include "../../opencl/OpenCLKernels.h"
 
 using namespace OFX;
 
@@ -27,6 +28,11 @@ void DevelopFactory::describe(ImageEffectDescriptor& p_Desc)
                          "Controlli Camera Raw (Sony Video) per clip Sony MP4: si imposta da solo con i metadata di "
                          "camera registrati da Log MetaRaw. Ivan Mazzone + Claude (@Ivan_94m).",
                          "com.slogmetaraw.SLogMetaRaw.png", kPointwiseLutSafe);
+#ifndef __APPLE__
+    // GPU on Windows / Linux (any vendor) when Resolve runs in OpenCL mode; opt-in with SLOGMETARAW_OPENCL=1
+    // until it is verified in a real Resolve (#11). Otherwise, and in CUDA mode, Resolve renders it on the CPU.
+    if (OpenCLRenderEnabled()) p_Desc.setSupportsOpenCLBuffersRender(true);
+#endif
 }
 
 void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)

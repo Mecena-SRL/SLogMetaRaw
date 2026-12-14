@@ -7,6 +7,7 @@
 
 #include "../../gen/DevelopMath.h"
 #include "../../metal/MetalKernels.h"
+#include "../../opencl/OpenCLKernels.h"
 
 class DevelopProcessor : public OFX::ImageProcessor
 {
@@ -20,6 +21,16 @@ public:
         _failed = !RunDevelopKernel(_pMetalCmdQ, b.x2 - b.x1, b.y2 - b.y1, _srcImg->getRowBytes() / 16, _params,
                                     static_cast<float*>(_srcImg->getPixelData()),
                                     static_cast<float*>(_dstImg->getPixelData()));
+#endif
+    }
+
+    // Windows / Linux, offered only when OpenCLRenderEnabled(): the pixel pointers are cl_mem buffers
+    void processImagesOpenCL() override
+    {
+#ifndef __APPLE__
+        const OfxRectI& b = _srcImg->getBounds();
+        _failed = !RunDevelopKernelCL(_pOpenCLCmdQ, b.x2 - b.x1, b.y2 - b.y1, _srcImg->getRowBytes() / 16, _params,
+                                      _srcImg->getPixelData(), _dstImg->getPixelData());
 #endif
     }
 

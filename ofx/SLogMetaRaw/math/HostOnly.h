@@ -3,7 +3,7 @@
 #pragma once
 #include "Params.h"
 #include "Gamut.h"
-#ifndef __METAL_VERSION__
+#ifndef SM_GPU
 
 // Planckian locus in CIE 1960 uv (Krystek 1985): smooth, within 1.4e-4 of the Planck integral on
 // 1500-15000 K, with an analytic tangent. The Kim et al. piecewise cubic it replaces had seams at

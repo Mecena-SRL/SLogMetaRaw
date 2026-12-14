@@ -4,12 +4,40 @@
 
 // ---- math/Common.h
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Plain C shared by the CPU build and the runtime-compiled Metal kernels.
+// Plain C shared by the CPU build and the runtime-compiled Metal and OpenCL kernels.
 
-#ifdef __METAL_VERSION__
+// SM_GPU: compiled into a kernel (Metal or OpenCL C 1.2); host-only code sits under #ifndef SM_GPU.
+// SM_PPTR: a pointer into a parameter struct. In Metal the struct lives in constant memory like the tables;
+// in OpenCL C 1.2 it is a private copy (no generic address space), so it cannot share SM_CPTR.
+#if defined(__METAL_VERSION__) || defined(__OPENCL_C_VERSION__)
+#define SM_GPU 1
+#endif
+
+#if defined(__OPENCL_C_VERSION__)
+// OpenCL C 1.2: no references (the parameter struct is passed by value), no overloading, tables in __constant.
+// The built-in math is full precision (no native_*), like the precise:: Metal functions; FP_CONTRACT is off.
+#define SM_FN inline
+#define SM_CONST __constant
+#define SM_CPTR __constant float*
+#define SM_PPTR const float*
+#define SM_CREF(T) const T
+#define SM_POW pow
+#define SM_LOG2 log2
+#define SM_LOG10 log10
+#define SM_LOG log
+#define SM_EXP2 exp2
+#define SM_EXP exp
+#define SM_TANH tanh
+#define SM_SQRT sqrt
+#define SM_ATAN2 atan2
+#define SM_MAX fmax
+#define SM_MIN fmin
+#define SM_ABS fabs
+#elif defined(__METAL_VERSION__)
 #define SM_FN inline
 #define SM_CONST constant
 #define SM_CPTR constant float*
+#define SM_PPTR constant float*
 #define SM_CREF(T) constant T&
 // Metal's default math functions stay fast even under MTLMathModeSafe: parity needs precise::.
 #define SM_POW precise::pow
@@ -29,6 +57,7 @@
 #define SM_FN static inline
 #define SM_CONST static const
 #define SM_CPTR const float*
+#define SM_PPTR const float*
 #define SM_CREF(T) const T&
 #define SM_POW powf
 #define SM_LOG2 log2f
@@ -344,6 +373,12 @@ SM_CONST float SM_XYZ_TO_RGB[180] = {
 //        (all adapted to D65)
 
 SM_FN SMf3 sm_mul(SM_CPTR m, int o, SMf3 c) {
+    return smf3(m[o] * c.x + m[o + 1] * c.y + m[o + 2] * c.z,
+                m[o + 3] * c.x + m[o + 4] * c.y + m[o + 5] * c.z,
+                m[o + 6] * c.x + m[o + 7] * c.y + m[o + 8] * c.z);
+}
+// the same product with a matrix of the parameter struct (a different address space in OpenCL C)
+SM_FN SMf3 sm_mul_p(SM_PPTR m, int o, SMf3 c) {
     return smf3(m[o] * c.x + m[o + 1] * c.y + m[o + 2] * c.z,
                 m[o + 3] * c.x + m[o + 4] * c.y + m[o + 5] * c.z,
                 m[o + 6] * c.x + m[o + 7] * c.y + m[o + 8] * c.z);
@@ -1417,7 +1452,7 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
                     sm_encode(lin.z, p.nodeGamma));
     lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
     SMf3 xyz = sm_to_xyz(lin, p.nodeSpace);
-    if (p.mcOn != 0) xyz = sm_mul(p.mc, 0, xyz);   // Colori misurati
+    if (p.mcOn != 0) xyz = sm_mul_p(p.mc, 0, xyz);   // Colori misurati
 
     // white balance: von Kries in Bradford LMS, as-shot white -> chosen white
     SMf3 lms = sm_mul(SM_BRADFORD, 0, xyz);
@@ -1460,7 +1495,15 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
 //             additive (filter colours through a mosaic or réseau) or monochrome (a toned deposit on its paper)
 // and two signal chains: analog video (CR_KIND_ANALOG) and digital cameras (CR_KIND_DIGITAL).
 
-#ifdef __METAL_VERSION__
+#if defined(__OPENCL_C_VERSION__)
+#define CR_PLANE const __global float*
+#define CR_OUT __global float*
+#define CR_FLOOR floor
+#define CR_CEIL ceil
+#define CR_SIN sin
+#define CR_COS cos
+typedef uint CrU;
+#elif defined(__METAL_VERSION__)
 #define CR_PLANE const device float*
 #define CR_OUT device float*
 #define CR_FLOOR floor
@@ -1549,7 +1592,7 @@ struct CreativeParams {
     float edgeCW, edgeCH, edgeAcross, edgeRepeat, edgePhase, edgeStart, barStart, barW, edgeExp;
     // the scanner's light: its fall-off towards the corners, the glow its optics spread around every opening (share,
     // mm), the light the base pipes along its cut edges (share, mm), the punching's tolerance on each perforation (mm)
-    float lampFall, glow, glowR, pipe, pipeW, perfTol;
+    float lampFall, glow, glowR, pipeGlow, pipeW, perfTol;
     // a print (printClear 1): the printer exposes it only from printLo to printHi mm across the film's centre, beyond
     // the stock stays clear and shows its own edge print, dark. Its soundtrack, exposed from the sound negative: the analog
     // record (sndKind 0 none, 1 variable density, 2 variable area, sndN tracks side by side) centred sndAcross mm from
@@ -1634,7 +1677,7 @@ struct CreativeParams {
     float cLevels[8], cPal[192];
 };
 
-SM_FN SMf3 cr_mul(SM_CPTR m, SMf3 c) {
+SM_FN SMf3 cr_mul(SM_PPTR m, SMf3 c) {
     return smf3(m[0] * c.x + m[1] * c.y + m[2] * c.z, m[3] * c.x + m[4] * c.y + m[5] * c.z,
                 m[6] * c.x + m[7] * c.y + m[8] * c.z);
 }
@@ -1767,7 +1810,7 @@ SM_FN float cr_strip_light(int x, int y, SM_CREF(CreativeParams) p) {
     }
     const float open = 1.0f - cr_smooth(-h, h, d);
     const float on = SM_MAX(d, 0.0f);
-    const float glow = p.glow * SM_EXP(-on / p.glowR) + p.pipe * (1.0f - cr_smooth(0.0f, p.pipeW + h, on));
+    const float glow = p.glow * SM_EXP(-on / p.glowR) + p.pipeGlow * (1.0f - cr_smooth(0.0f, p.pipeW + h, on));
     return SM_MAX(open, SM_MIN(glow, 1.0f) * (1.0f - open) + open);
 }
 
@@ -1816,11 +1859,11 @@ SM_FN float cr_edge_print(float x, float y, SM_CREF(CreativeParams) p) {
     const float rs = (float)(p.travelH != 0 ? -p.edgeSide : p.edgeSide);
     const float v = 3.5f - (f.across - p.edgeAcross) * rs / p.edgeCH;   // rows from the top
     const float t = (float)p.edgeSide * f.along - p.edgePhase, k = CR_FLOOR(t / p.edgeRepeat);
-    const float local = t - k * p.edgeRepeat;
+    const float tl = t - k * p.edgeRepeat;   // not "local": an OpenCL C keyword
     const int num = p.edgeNum + (int)k * p.edgeStep;
     const float soft = 0.5f * p.sMM / p.edgeCH + 0.12f;
-    if (p.barN > 0 && local >= p.barStart) {
-        const float m = (local - p.barStart) / p.barW;
+    if (p.barN > 0 && tl >= p.barStart) {
+        const float m = (tl - p.barStart) / p.barW;
         if (m < (float)p.barN) {
             const int mi = (int)m;
             const bool bar = mi < 2 || mi >= p.barN - 2 || cr_hash(num, mi, 993) > 0.0f;
@@ -1829,7 +1872,7 @@ SM_FN float cr_edge_print(float x, float y, SM_CREF(CreativeParams) p) {
             return bar ? in * cr_smooth(-soft, soft, v) * (1.0f - cr_smooth(-soft, soft, v - 7.0f)) : 0.0f;
         }
     }
-    const float u = (local - p.edgeStart) / p.edgeCW;
+    const float u = (tl - p.edgeStart) / p.edgeCW;
     const int u0 = (int)CR_FLOOR(u), v0 = (int)CR_FLOOR(v);
     float best = 9.0f;
     for (int j = -1; j <= 1; ++j)
@@ -2524,7 +2567,7 @@ SM_FN SMf3 cr_negative(SMf3 s, SM_CREF(CreativeParams) p) {
 // ---- the datasheet chain (docs/creative/SCHEDE_TECNICHE.md): measured curves, dyes and sensitivities, 10 nm
 
 // A datasheet curve c (CR_HD_N samples from shLo, step shStep) at log10 exposure x: linear, flat beyond its ends.
-SM_FN float cr_sheet_curve(SM_CPTR c, float x, SM_CREF(CreativeParams) p) {
+SM_FN float cr_sheet_curve(SM_PPTR c, float x, SM_CREF(CreativeParams) p) {
     const float u = sm_clamp((x - p.shLo) / p.shStep, 0.0f, (float)(CR_HD_N - 1));
     const int i = cr_min_i((int)CR_FLOOR(u), CR_HD_N - 2);
     return c[i] + (c[i + 1] - c[i]) * (u - (float)i);
@@ -2538,7 +2581,7 @@ SM_FN SMf3 cr_sheet_develop(SMf3 e, SM_CREF(CreativeParams) p) {
 }
 
 // A developed film (densities D of the dyes eps over the base) on a lamp, as the eye sees it: display-linear Rec.2020.
-SM_FN SMf3 cr_sheet_seen(SMf3 D, SM_CPTR eps, SM_CPTR base, SM_CREF(CreativeParams) p) {
+SM_FN SMf3 cr_sheet_seen(SMf3 D, SM_PPTR eps, SM_PPTR base, SM_CREF(CreativeParams) p) {
     SMf3 o = smf3(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < CR_SPEC_N; ++i) {
         const float t = cr_pow10m(base[i] + D.x * eps[i] + D.y * eps[CR_SPEC_N + i] + D.z * eps[2 * CR_SPEC_N + i]);
@@ -3251,7 +3294,7 @@ SM_FN SMf3 cr_medium_at(CR_PLANE M0, CR_PLANE M1, CR_PLANE M2, CR_PLANE glow, in
 // ---- math/HostOnly.h
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CPU only: parameter preparation, never compiled into a kernel.
-#ifndef __METAL_VERSION__
+#ifndef SM_GPU
 
 // Planckian locus in CIE 1960 uv (Krystek 1985): smooth, within 1.4e-4 of the Planck integral on
 // 1500-15000 K, with an analytic tangent. The Kim et al. piecewise cubic it replaces had seams at
@@ -3479,7 +3522,7 @@ static inline void sm_set_gamut_compress(DevelopParams* p, const double v[7]) {
 // ---- math/ToneHost.h
 // SPDX-License-Identifier: GPL-3.0-or-later
 // CPU only: the tone policy, from the raw panel values to DevelopParams, in double.
-#ifndef __METAL_VERSION__
+#ifndef SM_GPU
 
 // The panel as the colourist sees it: -100..100 sliders, zones in stops (Black, Shadow, Light, Specular).
 struct SMToneControls {
