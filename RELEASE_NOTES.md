@@ -1,5 +1,15 @@
 # Changelog
 
+## Prossima versione (non rilasciata)
+
+- **GPU su Windows e Linux (OpenCL, sperimentale)**: il nodo Develop ha ora un kernel OpenCL 1.2, per schede NVIDIA, AMD
+  e Intel, compilato a runtime dalla stessa matematica della CPU e di Metal. Si accende con la variabile d'ambiente
+  `SLOGMETARAW_OPENCL=1` e Resolve in modalità GPU OpenCL (*Preferenze › Memoria e GPU*); senza, o in modalità CUDA, il
+  nodo resta sulla CPU come prima. OpenCL è caricato all'avvio: senza driver il plugin funziona come prima. Verificato
+  contro la CPU su PoCL (differenza massima 3·10⁻⁶ sui 25 casi del test Metal, nessuna FMA), non ancora in un Resolve
+  vero con una GPU: per questo è spento di default (#11).
+- Il controllo delle versioni (`tools/check_version.py`) segnala anche i numeri superati nella wiki.
+
 ## Log MetaRaw 4.5.1
 
 - **Aggiornamento dalla 4.3**: il pulsante della versione di una 4.3.x scaricava il pacchetto solo audio, il primo nella

@@ -3,7 +3,8 @@
 """Fails when the documented version disagrees with slogmetaraw.__version__.
 
 Checks the DMG name in each README, the User-Agent line and the newest
-RELEASE_NOTES.md section. Run from CI, or by hand before tagging a release."""
+RELEASE_NOTES.md section. In the wiki pages (docs/wiki/Wiki-Software*.md) the same
+strings are optional, but when present they must carry the current version. Run from CI, or by hand before tagging a release."""
 import os
 import re
 import sys
@@ -13,6 +14,8 @@ sys.path.insert(0, ROOT)
 from slogmetaraw import __version__  # noqa: E402
 
 READMES = ('README.md', 'README.it.md', 'README.es.md', 'README.pt.md', 'README.zh.md')
+WIKI = tuple('docs/wiki/Wiki-Software%s.md' % s for s in ('', '-it', '-es', '-pt', '-zh'))
+PATTERNS = (r'SLogMetaRaw-(\d+\.\d+\.\d+)\.dmg', r'User-Agent: SLogMetaRaw/(\d+\.\d+\.\d+)', r'`v(\d+\.\d+\.\d+)`')
 
 
 def read(name):
@@ -22,11 +25,14 @@ def read(name):
 
 def main():
     errors = []
-    for name in READMES:
+    for name in READMES + WIKI:
+        if name in WIKI and not os.path.exists(os.path.join(ROOT, name)):
+            continue
         text = read(name)
-        for pattern in (r'SLogMetaRaw-(\d+\.\d+\.\d+)\.dmg', r'User-Agent: SLogMetaRaw/(\d+\.\d+\.\d+)',
-                        r'`v(\d+\.\d+\.\d+)`'):
+        for pattern in PATTERNS:
             found = set(re.findall(pattern, text))
+            if not found and name in WIKI:
+                continue
             if not found:
                 errors.append('%s: nessuna corrispondenza per %s' % (name, pattern))
             elif found != {__version__}:

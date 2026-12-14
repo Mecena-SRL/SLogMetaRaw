@@ -1971,7 +1971,7 @@ void creativePrepare(CreativeParams& p, const CreativeControls& c0, int W, int H
         p.lampFall = 0.05f;
         p.glow = 0.10f;
         p.glowR = std::max(0.04f, 5.0f * p.sMM);
-        p.pipe = b == 4 ? 0.45f : b == 1 ? 0.2f : 0.28f;
+        p.pipeGlow = b == 4 ? 0.45f : b == 1 ? 0.2f : 0.28f;
         p.pipeW = std::max(0.015f, 1.0f * p.sMM);
         p.perfTol = 0.004f;
     }

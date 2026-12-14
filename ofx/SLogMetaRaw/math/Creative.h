@@ -19,7 +19,15 @@
 #include "Gamut.h"
 #include "Tone.h"
 
-#ifdef __METAL_VERSION__
+#if defined(__OPENCL_C_VERSION__)
+#define CR_PLANE const __global float*
+#define CR_OUT __global float*
+#define CR_FLOOR floor
+#define CR_CEIL ceil
+#define CR_SIN sin
+#define CR_COS cos
+typedef uint CrU;
+#elif defined(__METAL_VERSION__)
 #define CR_PLANE const device float*
 #define CR_OUT device float*
 #define CR_FLOOR floor
@@ -108,7 +116,7 @@ struct CreativeParams {
     float edgeCW, edgeCH, edgeAcross, edgeRepeat, edgePhase, edgeStart, barStart, barW, edgeExp;
     // the scanner's light: its fall-off towards the corners, the glow its optics spread around every opening (share,
     // mm), the light the base pipes along its cut edges (share, mm), the punching's tolerance on each perforation (mm)
-    float lampFall, glow, glowR, pipe, pipeW, perfTol;
+    float lampFall, glow, glowR, pipeGlow, pipeW, perfTol;
     // a print (printClear 1): the printer exposes it only from printLo to printHi mm across the film's centre, beyond
     // the stock stays clear and shows its own edge print, dark. Its soundtrack, exposed from the sound negative: the analog
     // record (sndKind 0 none, 1 variable density, 2 variable area, sndN tracks side by side) centred sndAcross mm from
@@ -193,7 +201,7 @@ struct CreativeParams {
     float cLevels[8], cPal[192];
 };
 
-SM_FN SMf3 cr_mul(SM_CPTR m, SMf3 c) {
+SM_FN SMf3 cr_mul(SM_PPTR m, SMf3 c) {
     return smf3(m[0] * c.x + m[1] * c.y + m[2] * c.z, m[3] * c.x + m[4] * c.y + m[5] * c.z,
                 m[6] * c.x + m[7] * c.y + m[8] * c.z);
 }
@@ -326,7 +334,7 @@ SM_FN float cr_strip_light(int x, int y, SM_CREF(CreativeParams) p) {
     }
     const float open = 1.0f - cr_smooth(-h, h, d);
     const float on = SM_MAX(d, 0.0f);
-    const float glow = p.glow * SM_EXP(-on / p.glowR) + p.pipe * (1.0f - cr_smooth(0.0f, p.pipeW + h, on));
+    const float glow = p.glow * SM_EXP(-on / p.glowR) + p.pipeGlow * (1.0f - cr_smooth(0.0f, p.pipeW + h, on));
     return SM_MAX(open, SM_MIN(glow, 1.0f) * (1.0f - open) + open);
 }
 
@@ -375,11 +383,11 @@ SM_FN float cr_edge_print(float x, float y, SM_CREF(CreativeParams) p) {
     const float rs = (float)(p.travelH != 0 ? -p.edgeSide : p.edgeSide);
     const float v = 3.5f - (f.across - p.edgeAcross) * rs / p.edgeCH;   // rows from the top
     const float t = (float)p.edgeSide * f.along - p.edgePhase, k = CR_FLOOR(t / p.edgeRepeat);
-    const float local = t - k * p.edgeRepeat;
+    const float tl = t - k * p.edgeRepeat;   // not "local": an OpenCL C keyword
     const int num = p.edgeNum + (int)k * p.edgeStep;
     const float soft = 0.5f * p.sMM / p.edgeCH + 0.12f;
-    if (p.barN > 0 && local >= p.barStart) {
-        const float m = (local - p.barStart) / p.barW;
+    if (p.barN > 0 && tl >= p.barStart) {
+        const float m = (tl - p.barStart) / p.barW;
         if (m < (float)p.barN) {
             const int mi = (int)m;
             const bool bar = mi < 2 || mi >= p.barN - 2 || cr_hash(num, mi, 993) > 0.0f;
@@ -388,7 +396,7 @@ SM_FN float cr_edge_print(float x, float y, SM_CREF(CreativeParams) p) {
             return bar ? in * cr_smooth(-soft, soft, v) * (1.0f - cr_smooth(-soft, soft, v - 7.0f)) : 0.0f;
         }
     }
-    const float u = (local - p.edgeStart) / p.edgeCW;
+    const float u = (tl - p.edgeStart) / p.edgeCW;
     const int u0 = (int)CR_FLOOR(u), v0 = (int)CR_FLOOR(v);
     float best = 9.0f;
     for (int j = -1; j <= 1; ++j)
@@ -1083,7 +1091,7 @@ SM_FN SMf3 cr_negative(SMf3 s, SM_CREF(CreativeParams) p) {
 // ---- the datasheet chain (docs/creative/SCHEDE_TECNICHE.md): measured curves, dyes and sensitivities, 10 nm
 
 // A datasheet curve c (CR_HD_N samples from shLo, step shStep) at log10 exposure x: linear, flat beyond its ends.
-SM_FN float cr_sheet_curve(SM_CPTR c, float x, SM_CREF(CreativeParams) p) {
+SM_FN float cr_sheet_curve(SM_PPTR c, float x, SM_CREF(CreativeParams) p) {
     const float u = sm_clamp((x - p.shLo) / p.shStep, 0.0f, (float)(CR_HD_N - 1));
     const int i = cr_min_i((int)CR_FLOOR(u), CR_HD_N - 2);
     return c[i] + (c[i + 1] - c[i]) * (u - (float)i);
@@ -1097,7 +1105,7 @@ SM_FN SMf3 cr_sheet_develop(SMf3 e, SM_CREF(CreativeParams) p) {
 }
 
 // A developed film (densities D of the dyes eps over the base) on a lamp, as the eye sees it: display-linear Rec.2020.
-SM_FN SMf3 cr_sheet_seen(SMf3 D, SM_CPTR eps, SM_CPTR base, SM_CREF(CreativeParams) p) {
+SM_FN SMf3 cr_sheet_seen(SMf3 D, SM_PPTR eps, SM_PPTR base, SM_CREF(CreativeParams) p) {
     SMf3 o = smf3(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < CR_SPEC_N; ++i) {
         const float t = cr_pow10m(base[i] + D.x * eps[i] + D.y * eps[CR_SPEC_N + i] + D.z * eps[2 * CR_SPEC_N + i]);

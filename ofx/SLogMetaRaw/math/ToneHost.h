@@ -3,7 +3,7 @@
 #pragma once
 #include "Params.h"
 #include "Tone.h"
-#ifndef __METAL_VERSION__
+#ifndef SM_GPU
 
 // The panel as the colourist sees it: -100..100 sliders, zones in stops (Black, Shadow, Light, Specular).
 struct SMToneControls {

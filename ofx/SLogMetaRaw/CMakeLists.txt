@@ -69,10 +69,12 @@ foreach(n ofxsCore ofxsImageEffect ofxsInteract ofxsLog ofxsMultiThread ofxsPara
 endforeach()
 
 # ---- generated headers (gen/): same generator as the Makefile
-file(GLOB MATH_INPUTS "${CMAKE_CURRENT_SOURCE_DIR}/math/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/metal/kernels/*.metal")
+file(GLOB MATH_INPUTS "${CMAKE_CURRENT_SOURCE_DIR}/math/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/metal/kernels/*.metal"
+  "${CMAKE_CURRENT_SOURCE_DIR}/opencl/kernels/*.cl")
 set(GEN_OUT
   "${CMAKE_CURRENT_SOURCE_DIR}/gen/DevelopMath.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/gen/MetalSource.inc"
+  "${CMAKE_CURRENT_SOURCE_DIR}/gen/OpenCLSource.inc"
   "${CMAKE_CURRENT_SOURCE_DIR}/gen/GamutMatrices.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/gen/Aces2Tables.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/gen/CameraColour.h")
@@ -85,9 +87,12 @@ add_custom_command(
   COMMENT "Generating gen/*.h")
 add_custom_target(slogmetaraw_gen DEPENDS ${GEN_OUT})
 
-# ---- plugin sources: the CPU path renders everywhere, Metal is added on macOS
+# ---- plugin sources: the CPU path renders everywhere, Metal is added on macOS, OpenCL (loaded at runtime) elsewhere
 file(GLOB PLUGIN_SRCS CONFIGURE_DEPENDS
   src/*.cpp src/common/*.cpp src/develop/*.cpp src/creative/*.cpp src/noise/*.cpp)
+if(NOT APPLE)
+  list(APPEND PLUGIN_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/opencl/OpenCL.cpp")
+endif()
 if(NOT WIN32)
   list(FILTER PLUGIN_SRCS EXCLUDE REGEX "ChildWin\\.cpp$")
 endif()
@@ -209,6 +214,12 @@ if(SLOGMETARAW_BUILD_TESTS)
             ${_common}/Version.cpp ${_child})
   if(WIN32)
     target_link_libraries(common_test PRIVATE shell32 advapi32)
+  endif()
+  if(NOT APPLE)   # the OpenCL kernel against the CPU path, on whatever OpenCL device there is (CI: PoCL)
+    slog_test(opencl_test "${REPO_ROOT}/tests/opencl_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/opencl/OpenCL.cpp")
+    if(NOT WIN32)
+      target_link_libraries(opencl_test PRIVATE ${CMAKE_DL_LIBS})
+    endif()
   endif()
   if(APPLE)
     target_link_libraries(common_test PRIVATE "-framework CoreFoundation")

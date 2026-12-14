@@ -14,8 +14,12 @@ jobs:
           python-version: '3.11'
       - name: Version consistency
         run: python3 tools/check_version.py
+      - name: OpenCL on the CPU (PoCL), for the parity test of the OpenCL kernel
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pocl-opencl-icd
       - name: Unit tests (builds the plugin and the C++ test helpers with CMake)
         # macOS-only tests (Metal, sample clips, install.sh) skip themselves on Linux
+        env:
+          SLOGMETARAW_REQUIRE_OPENCL: '1'
         run: python3 -m unittest discover -s tests -v
 
   linux-packages:

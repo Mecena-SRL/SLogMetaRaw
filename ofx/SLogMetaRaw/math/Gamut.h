@@ -13,6 +13,12 @@ SM_FN SMf3 sm_mul(SM_CPTR m, int o, SMf3 c) {
                 m[o + 3] * c.x + m[o + 4] * c.y + m[o + 5] * c.z,
                 m[o + 6] * c.x + m[o + 7] * c.y + m[o + 8] * c.z);
 }
+// the same product with a matrix of the parameter struct (a different address space in OpenCL C)
+SM_FN SMf3 sm_mul_p(SM_PPTR m, int o, SMf3 c) {
+    return smf3(m[o] * c.x + m[o + 1] * c.y + m[o + 2] * c.z,
+                m[o + 3] * c.x + m[o + 4] * c.y + m[o + 5] * c.z,
+                m[o + 6] * c.x + m[o + 7] * c.y + m[o + 8] * c.z);
+}
 SM_FN SMf3 sm_to_xyz(SMf3 c, int s) { return sm_mul(SM_RGB_TO_XYZ, s * 9, c); }
 SM_FN SMf3 sm_from_xyz(SMf3 c, int s) { return sm_mul(SM_XYZ_TO_RGB, s * 9, c); }
 
