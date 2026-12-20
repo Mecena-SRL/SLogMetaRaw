@@ -2,6 +2,13 @@
 
 ## Prossima versione (non rilasciata)
 
+- **Develop, Bracketing**: nuova voce di *Tone mapping*. La clip viene riletta a 2, 3 o 5 EI (ombre, medio, luci, più
+  ombre profonde e luci estreme) e le letture sono fuse per zone in luce lineare di scena; poi l'uscita si sceglie come
+  con *Nessuno (CST)*: S-Log3, ACES, DaVinci WG / Intermediate, Rec.709. Grigio e incarnato restano sull'EI del nodo;
+  ogni lettura ha il suo false color; *Key (alpha)* manda nell'alpha la zona di Ombre, Medio o Luci, per esempio verso
+  un nodo Noise che pulisce solo le ombre. Nessun cursore può invertire o appiattire l'immagine (pendenza sempre
+  ≥ 0,3). Gli altri tone mapping, Rec.709 compreso, non cambiano. Verificato contro il modello e su una clip FX6 fuori
+  da Resolve; non ancora provato in Resolve (Metal, Use OFX Alpha). Dettagli: `docs/BRACKETING.md`.
 - **GPU su Windows e Linux (OpenCL, sperimentale)**: il nodo Develop ha ora un kernel OpenCL 1.2, per schede NVIDIA, AMD
   e Intel, compilato a runtime dalla stessa matematica della CPU e di Metal. Si accende con la variabile d'ambiente
   `SLOGMETARAW_OPENCL=1` e Resolve in modalità GPU OpenCL (*Preferenze › Memoria e GPU*); senza, o in modalità CUDA, il

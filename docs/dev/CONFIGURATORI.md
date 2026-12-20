@@ -335,3 +335,16 @@ Verificato: `tests/opencl_test.cpp` (25 configurazioni di `metal_test.mm` + Colo
 differenza massima 3,3·10⁻⁶, nessuna FMA; suite completa verde. Non verificato: Resolve reale su Windows/Linux in
 modalità OpenCL, GPU vere (driver NVIDIA/AMD/Intel), prestazioni. Aperto: CUDA (modalità di default di Resolve con
 NVIDIA), Creative e Noise in OpenCL, accensione di default dopo la prova in Resolve.
+
+### Bracketing nel Develop (20/12/2026, non rilasciato)
+
+Richiesta di Ivan: una voce *Bracketing* accanto ad ACES, Filmico ecc., con 2, 3 o più letture a EI diversi (ombre,
+medio e incarnato, luci), un false color per lettura, una Key in alpha per un nodo Noise sulle ombre, e la libertà di
+restare dopo la fusione in S-Log3, ACES, DaVinci WG o Rec.709. Vuole un controllo "potente ma semplice" che non rompa
+l'immagine. Decisioni: fusione **puntuale** in luce lineare (guadagno in stop sulla luminanza, uguale sui canali), non
+piramidale: niente aloni, entra in Metal/OpenCL/LUT; zona media protetta (−1…+1,3 stop) a guadagno esattamente 0;
+passaggi smoothstep allargati in automatico per tenere la pendenza ≥ 0,3; uscita = conversione di Nessuno; proposta
+Mappatura gamut = Compressione saturazione. Verificato: modello Python = C++ (160 casi, quattro uscite), pendenza su 300
+pannelli casuali, grigio/incarnato invariati, Key che si sommano a 1, suite dei test del Develop verde; anteprima su
+clip FX6 decodificata con ffmpeg. Non verificato: Resolve (Metal, OpenCL), "Use OFX Alpha" verso un nodo Noise. Aperto:
+fusione spaziale con contrasto locale se il puntuale risulta piatto; preset per Rec.709 (Luci più basse + Soft Clip).

@@ -211,9 +211,9 @@ static inline void sm_display_encoding(int* gamma) {
 
 // Up to 3.1.0 each rendering had its gamut steps built in; they are now Compressione gamut (1 = ACES reference) and
 // Mappatura gamut (1 = saturation compression). A node saved before is migrated to these, and choosing a rendering
-// proposes them. Index = rendering (Params.h drt).
-static const int SM_DRT_GAMUT_COMPRESS[6] = { 0, 0, 1, 1, 1, 0 };
-static const int SM_DRT_GAMUT_MAP[6] = { 0, 0, 1, 1, 0, 0 };
+// proposes them. Index = the Tone mapping choice (Params.h drt; 6 = Bracketing, a conversion like Nessuno).
+static const int SM_DRT_GAMUT_COMPRESS[7] = { 0, 0, 1, 1, 1, 0, 0 };
+static const int SM_DRT_GAMUT_MAP[7] = { 0, 0, 1, 1, 0, 0, 1 };
 // ACES 1.3 Reference Gamut Compression: thresholds and limits (cyan, magenta, yellow), then the power.
 static const double SM_RGC_REFERENCE[7] = { 0.815, 0.803, 0.880, 1.147, 1.264, 1.312, 1.2 };
 

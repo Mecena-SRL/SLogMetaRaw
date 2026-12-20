@@ -75,7 +75,7 @@ bool DevelopEffect::buildParams(double p_Time, DevelopParams& p, std::string* p_
     m_Gamma->getValueAtTime(p_Time, gm);
     int drt = 0;
     m_Rendering->getValueAtTime(p_Time, drt);
-    p.drt = drt >= 1 && drt <= 5 ? drt : 0;
+    p.drt = drt >= 1 && drt <= 5 ? drt : 0;   // Bracketing converts like Nessuno, after the fusion
     int gc = 0, gmap = 0;
     m_GamutCompress->getValue(gc);
     m_GamutMapping->getValue(gmap);
@@ -123,10 +123,24 @@ bool DevelopEffect::buildParams(double p_Time, DevelopParams& p, std::string* p_
     p.fcMode = fc;
     if ((fc == 2 || fc == 3) && !sm_fc_calibrate(&p, m_Temp->getValueAtTime(p_Time), m_Tint->getValueAtTime(p_Time)))
         p.fcMode = 0;   // degenerate basis: show the picture rather than a lie
-    if (p_NodeInfo && p.fcMode != 0)
+    int fcRole = -1;   // a Bracketing reading in false colour
+    for (int i = 0; i < 5; ++i)
+        if (m_BkFc[i]->getValue()) fcRole = i;
+    if (drt == kRenderBracketing) {
+        int readings = 2, key = 0;
+        m_BkReadings->getValue(readings);
+        m_BkKey->getValue(key);
+        double stops[4];
+        for (int i = 0; i < 4; ++i) stops[i] = m_BkStops[i]->getValueAtTime(p_Time);
+        sm_set_bracket(&p, readings, stops, m_BkSoft->getValueAtTime(p_Time) / 100.0, key, p.fcMode ? -1 : fcRole);
+    }
+    if (p_NodeInfo && p.fcMode != 0) {
+        static const char* const roles[] = { "ombre profonde", "ombre", "medio", "luci", "luci estreme" };
         *p_NodeInfo = std::string("FALSE COLOR ATTIVO (")
-                    + (p.fcMode == 1 ? "esposizione" : p.fcMode == 2 ? "temperatura" : p.fcMode == 3 ? "tint" : "zone")
+                    + (p.fcMode == 1 ? "esposizione" : p.fcMode == 2 ? "temperatura" : p.fcMode == 3 ? "tint"
+                       : p.fcMode == 4 ? "zone" : std::string("lettura ") + roles[fcRole])
                     + ") · " + *p_NodeInfo;
+    }
 
     const SMToneControls tones = m_Tones.read(p_Time);
     sm_set_tone(&p, &tones, p.outSpace, p.convert, p.expo);

@@ -336,9 +336,10 @@ def develop(rgb, node_space, node_gamma, shot=(5600, 0, 800),
             tone=None, decode_meta=False,
             level_fix=0, level_space=0, level_gamma=0, level_gain=1.0, level_offset=0.0,
             fc_mode=0, fc_u=0.0, fc_v=0.0, fc_ku=0.0, fc_kv=0.0, fc_tu=0.0, fc_tv=0.0, drt=0, hl_vib=0.0,
-            rgc='rendering', gmap='rendering', mc=None):
+            rgc='rendering', gmap='rendering', mc=None, bracket=None):
     """sm_develop. mc: the Colori misurati matrix (3 rows), None when off. tone: the Toni and Zone panel values by OFX name (tests/model/tone.CONTROLS). rgc / gmap: Compressione
-    and Mappatura gamut (model/display.render); 'rendering' = the pair the rendering proposes."""
+    and Mappatura gamut (model/display.render); 'rendering' = the pair the rendering proposes.
+    bracket: model/bracket.setup(), with drt 0 (Bracketing converts like Nessuno)."""
     from model import tone as T   # the tone model imports this module: import it late
     shot_k, shot_t, shot_ei = shot
     temp = shot_k if temp is None else temp
@@ -368,11 +369,18 @@ def develop(rgb, node_space, node_gamma, shot=(5600, 0, 800),
     xyz = [c / nwy for c in xyz]
     p = T.set_tone(tone or {}, out_space, convert, ei / shot_ei)
     p['outGamut'] = out_space          # the gamut the node writes: the path to white keeps it non-negative
+    if bracket and bracket['fc'] >= 0:   # a Bracketing reading in false colour
+        from model import bracket as B
+        view = B.false_color(xyz, fc_headroom(lin, node_gamma, ei / shot_ei), bracket, fc_exposure)
+        return fc_emit(view, node_space, node_gamma, out_space, out_gamma)
     if fc_mode:   # measured before the trims, so it answers only to its own controls
         view = (T.false_color_zones(xyz, p) if fc_mode == 4
                 else false_color(xyz, fc_mode, fc_u, fc_v, fc_ku, fc_kv, fc_tu, fc_tv,
                                  fc_headroom(lin, node_gamma, ei / shot_ei)))
         return fc_emit(view, node_space, node_gamma, out_space, out_gamma)
+    if bracket:
+        from model import bracket as B
+        xyz = B.fuse(xyz, bracket)
     if T.active(p):
         xyz = T.tone5(xyz, p)
     from model import display

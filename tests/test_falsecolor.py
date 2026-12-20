@@ -266,7 +266,7 @@ class PluginWiring(unittest.TestCase):
             self.assertLess(abs(j - i), 700, '%s drifted away from %s' % (toggle, slider))
 
     def test_only_one_view_can_be_on(self):
-        self.assertIn('toggles[i]->setValue(false)', self.src)
+        self.assertIn('if (p_ParamName != t->getName() && t->getValue()) t->setValue(false);', self.src)
 
     def test_the_icons_are_shipped_and_referenced(self):
         icons = set(re.findall(r'"((?:fc|view)_\w+\.png)"', self.src))

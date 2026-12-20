@@ -12,6 +12,9 @@
 const int kSettingsVersion = 7;   // bump when the meaning of a saved parameter changes
 const int kWBCustom = 7;
 extern const double kPresetKelvin[];   // index = White Balance choice
+extern const char* const kBracketStops[4];   // Bracketing sliders: deep shadows, shadows, lights, extreme lights
+extern const char* const kBracketFc[5];      // their false colours, Medio in the middle
+const int kRenderBracketing = 6;             // the Tone mapping choice that fuses the readings
 
 class DevelopEffect : public OFX::ImageEffect
 {
@@ -41,7 +44,8 @@ private:
     void composeStatus();
     void exportLut(double p_Time);   // DevelopLut.cpp, asks where to save
     void onUnlockChanged();
-    void proposeGamut();         // the Compressione / Mappatura gamut that go with the chosen rendering
+    void proposeGamut();
+    std::string bracketText() const;   // the EI of each Bracketing reading         // the Compressione / Mappatura gamut that go with the chosen rendering
     void onReferenceChanged(const std::string& p_Name);
     void rescaleExposure(double p_Ratio);
     // BuildParams.cpp
@@ -80,6 +84,13 @@ private:
     OFX::BooleanParam* m_FcTemperature = nullptr;
     OFX::BooleanParam* m_FcTint = nullptr;
     OFX::BooleanParam* m_FcZones = nullptr;
+    // Bracketing: stops ordered deep shadows, shadows, lights, extreme lights; false colours by role, Medio in the middle
+    OFX::ChoiceParam* m_BkReadings = nullptr;
+    OFX::DoubleParam* m_BkStops[4] = {};
+    OFX::BooleanParam* m_BkFc[5] = {};
+    OFX::DoubleParam* m_BkSoft = nullptr;
+    OFX::ChoiceParam* m_BkKey = nullptr;
+    OFX::StringParam* m_BkInfo = nullptr;
     OFX::ChoiceParam* m_NodeInput = nullptr;   // before 2.5: space and gamma in one list, read once by migrateSettings
     OFX::ChoiceParam* m_InputSpace = nullptr;
     OFX::ChoiceParam* m_InputGamma = nullptr;

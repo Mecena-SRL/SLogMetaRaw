@@ -21,7 +21,7 @@ OFX_DIR = os.path.join(os.path.dirname(HERE), 'ofx', 'SLogMetaRaw')
 GEN = os.path.join(OFX_DIR, 'gen')
 
 MODULES = ['math/Common.h', 'math/Params.h', 'math/Transfer.h', 'gen/GamutMatrices.h', 'math/Gamut.h',
-           'gen/Aces2Tables.h', 'math/Levels.h', 'math/Tone.h', 'math/Color.h', 'math/FalseColor.h', 'math/Display.h', 'math/Develop.h',
+           'gen/Aces2Tables.h', 'math/Levels.h', 'math/Tone.h', 'math/Color.h', 'math/FalseColor.h', 'math/Display.h', 'math/Bracket.h', 'math/Develop.h',
            'math/Creative.h', 'math/HostOnly.h', 'math/ToneHost.h']
 KERNELS = [('kMetalDevelop', 'metal/kernels/Develop.metal'), ('kMetalCreative', 'metal/kernels/Creative.metal'),
            ('kMetalNoise', 'metal/kernels/Noise.metal')]

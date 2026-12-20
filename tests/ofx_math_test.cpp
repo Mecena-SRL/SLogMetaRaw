@@ -6,6 +6,8 @@
 //                (gamutCompress 1 = reference, 2 = the 7 values; without them the pair the rendering proposes)
 //   --dump-tone: outSpace convert expo TONE -> every tone field sm_set_tone writes
 //   --curve lo hi n: expo TONE -> n + 1 lines "e d hl hw" of sm_t5_curve at e = lo..hi (float32), then "end"
+//   --bracket:   r g b a nodeSpace nodeGamma outSpace outGamma readings deep shadows lights extreme soft key fc
+//                -> the developed pixel and its alpha, with Bracketing
 //   --fma a b c: a*b+c, exactly 0 for the probe values only without contraction
 // TONE = contrast highlights shadows whites blacks vibrance saturation zonePivot zoneExp[4] zoneSat[4]
 //        zoneRange[4] zoneFalloff[4] softClip softClipLevel softClipColor   (27 values)
@@ -119,6 +121,24 @@ int main(int argc, char** argv)
             DevelopParams p = {};
             sm_set_measured(&p, m, count, kelvin);
             for (int k = 0; k < 9; ++k) printf("%.9g%c", p.mc[k], k == 8 ? '\n' : ' ');
+        }
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--bracket")) {
+        // "r g b a nodeSpace nodeGamma outSpace outGamma readings deep shadows lights extreme soft key fc": the develop
+        // with Bracketing (shot 5600 K, EI unchanged) -> "r g b alpha"
+        double v[16];
+        while (scanf("%lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf", v, v + 1, v + 2, v + 3, v + 4,
+                     v + 5, v + 6, v + 7, v + 8, v + 9, v + 10, v + 11, v + 12, v + 13, v + 14, v + 15) == 16) {
+            DevelopParams p = {};
+            p.nodeSpace = (int)v[4]; p.nodeGamma = (int)v[5]; p.outSpace = (int)v[6]; p.outGamma = (int)v[7];
+            p.convert = (p.outSpace != p.nodeSpace || p.outGamma != p.nodeGamma) ? 1 : 0;
+            p.expo = 1.0f;
+            sm_set_white_balance(&p, 5600.0, 0.0, 5600.0, 0.0);
+            sm_set_bracket(&p, (int)v[8], &v[9], v[13], (int)v[14], (int)v[15]);
+            const SMf3 in = smf3((float)v[0], (float)v[1], (float)v[2]);
+            const SMf3 o = sm_develop(in, p);
+            printf("%.9g %.9g %.9g %.9g\n", o.x, o.y, o.z, sm_develop_alpha(in, (float)v[3], p));
         }
         return 0;
     }

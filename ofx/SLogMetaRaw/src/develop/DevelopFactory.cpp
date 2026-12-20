@@ -35,6 +35,51 @@ void DevelopFactory::describe(ImageEffectDescriptor& p_Desc)
 #endif
 }
 
+// Bracketing (math/Bracket.h): the readings, each with its false colour, how soft the zones meet, the Key.
+static void defineBracketing(ImageEffectDescriptor& d, PageParamDescriptor* page, GroupParamDescriptor* parent)
+{
+    GroupParamDescriptor* g = defineGroup(d, page, "bracketGroup", "Bracketing", false, parent);
+    if (g) g->setHint("Con Tone mapping = Bracketing: la stessa clip letta a piu EI, come un bracketing in ripresa, "
+                      "e fusa in luce lineare. Ogni zona prende la lettura che la espone meglio. Le letture non "
+                      "aggiungono gamma dinamica: la distribuiscono per zone");
+    static const char* readOpts[] = { "2: medio + luci", "2: ombre + medio", "3: ombre, medio, luci",
+                                      "5: anche ombre profonde e luci estreme" };
+    defineChoice(d, page, "bracketReadings", "Letture", readOpts, 4, 2,
+                 "Quante letture fondere. Medio e l'EI del nodo (Esposizione): grigio e incarnato restano "
+                 "esattamente li. Ombre e una lettura piu chiara per le zone scure, Luci una piu scura per le alte "
+                 "luci", g);
+    defineInfo(d, page, g, "bracketInfo", "EI letture");
+    const char* fcHint = "False color di questa lettura: la sua zona a colori come il false color di Esposizione "
+                         "(verde = grigio, rosa = incarnato, giallo e rosso = clip, blu e viola = nero), il resto "
+                         "in grigio scuro";
+    struct Reading { const char* name; const char* label; double def, lo, hi; const char* fc; const char* hint; };
+    static const Reading readings[] = {
+        { "bracketDeep", "Ombre profonde", 4.0, 0.0, 6.0, "fcBracketDeep",
+          "Stop sopra l'EI del nodo per le ombre piu profonde (solo con 5 letture): almeno quanto Ombre" },
+        { "bracketShadows", "Ombre", 2.0, 0.0, 4.0, "fcBracketShadows",
+          "Stop sopra l'EI del nodo per le ombre: +2 = EI doppio due volte. Le ombre si aprono senza toccare "
+          "grigio e incarnato" },
+        { nullptr, "Medio", 0.0, 0.0, 0.0, "fcBracketMid", nullptr },
+        { "bracketLights", "Luci", -2.0, -4.0, 0.0, "fcBracketLights",
+          "Stop sotto l'EI del nodo per le alte luci: -2 = un quarto dell'EI. Le luci rientrano conservando il "
+          "loro contrasto" },
+        { "bracketExtreme", "Luci estreme", -4.0, -6.0, 0.0, "fcBracketExtreme",
+          "Stop sotto l'EI del nodo per le luci piu forti (solo con 5 letture): almeno quanto Luci" } };
+    for (const Reading& r : readings) {
+        if (r.name) defineSlider(d, page, r.name, r.label, r.def, r.lo, r.hi, r.lo, r.hi, 0.1, r.hint, g);
+        defineToggle(d, page, r.fc, r.name ? "False color" : "False color medio", "fc_exposure.png", fcHint, g);
+    }
+    defineSlider(d, page, "bracketSoftness", "Morbidezza", 0, 0, 100, 0, 100, 1,
+                 "Quanto sono larghi i passaggi fra una lettura e l'altra. 0 = il passaggio piu stretto che resta "
+                 "naturale: il contrasto non scende mai sotto il 30%, l'immagine non si inverte e non si appiattisce, "
+                 "qualunque valore tu scelga. Piu alto = compressione distribuita su piu stop", g);
+    static const char* keyOpts[] = { "Nessuna", "Ombre", "Medio", "Luci" };
+    defineChoice(d, page, "bracketKey", "Key (alpha)", keyOpts, 4, 0,
+                 "Scrive nell'alpha del nodo la zona di una lettura, con i bordi morbidi della fusione. In Resolve: "
+                 "tasto destro sul nodo, Use OFX Alpha, poi collega l'uscita alpha all'ingresso key di un nodo (per "
+                 "esempio Log MetaRaw Noise per pulire solo le ombre). L'immagine non cambia", g);
+}
+
 void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
 {
     resetParamNames();
@@ -121,8 +166,8 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
 
     GroupParamDescriptor* output = defineGroup(d, page, "outputGroup", "Uscita", true, space);
     static const char* drtOpts[] = { "Nessuno (CST)", "ACES 2.0", "Luminanza (stile DaVinci)", "Filmico", "ACES 1.3",
-                                     "OpenDRT" };
-    defineChoice(d, page, "rendering", "Tone mapping", drtOpts, 6, 0,
+                                     "OpenDRT", "Bracketing" };
+    defineChoice(d, page, "rendering", "Tone mapping", drtOpts, 7, 0,
                  "Come la scena diventa immagine per lo schermo (Rendering display). Nessuno: conversione diretta, le "
                  "luci oltre il bianco tagliano. ACES 2.0: Output Transform SDR 100 nit Rec.709. Luminanza: curva sulla "
                  "luminanza, tinte conservate (approssima il tone mapping DaVinci). Filmico: curva per canale come una "
@@ -130,7 +175,9 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
                  "Jed Smith, look Standard, Rec.1886 100 nit. Sceglierlo imposta Compressione e Mappatura gamut "
                  "consigliate, che puoi cambiare. Timeline = Rec.709 / Gamma 2.4. Con uno spazio o una curva di scena "
                  "(DaVinci WG / Intermediate) l'immagine resa per Rec.709 viaggia in quella codifica, per altri plugin: "
-                 "un CST verso Rec.709 / Gamma 2.4 senza tone mapping la riporta identica", output);
+                 "un CST verso Rec.709 / Gamma 2.4 senza tone mapping la riporta identica. Bracketing: la clip riletta a piu EI e "
+                 "fusa per zone in luce lineare (gruppo Bracketing), poi convertita come Nessuno nello Spazio colore e "
+                 "Gamma che scegli: S-Log3, ACEScct, DaVinci WG / Intermediate o Rec.709", output);
     static const char* gcOpts[] = { "Nessuna", "ACES riferimento (RGC)", "ACES parametrica" };
     defineChoice(d, page, "gamutCompress", "Compressione gamut", gcOpts, 3, 0,
                  "Come Gamut Compress Type del Color Space Transform: riporta in ACES AP1 i colori della camera fuori "
@@ -173,6 +220,8 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
     defineButton(d, page, "exportLut", "Esporta LUT (.cube)",
                  "Salva una LUT 3D .cube con White Balance, Exposure, Toni e conversione Color Space / Gamma di "
                  "questo nodo. Ingresso: il segnale che entra nel nodo", output);
+
+    defineBracketing(d, page, space);
 
     GroupParamDescriptor* tones = defineGroup(d, page, "tonesGroup", "Toni", true);
     GroupParamDescriptor* zones = defineGroup(d, page, "zonesGroup", "Zone", false);

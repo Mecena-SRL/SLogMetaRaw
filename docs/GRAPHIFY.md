@@ -98,6 +98,12 @@ common/  (condiviso dai nodi)
   (`sm_display_encoding` sostituisce solo la OETF Rec.709 con Gamma 2.4). ACES confrontati con
   OpenColorIO (test saltati se PyOpenColorIO manca, anche in CI), grigio 18% fissato analiticamente da log a
   Gamma 2.4, OpenDRT contro valori del DCTL originale, in `tests/test_display.py`.
+- **Bracketing** (`math/Bracket.h`, modello `tests/model/bracket.py`, test `tests/test_bracketing.py`): voce 6 di
+  `rendering`, ma `drt` resta 0 e l'uscita è la conversione di Nessuno. `sm_set_bracket` (solo host) prepara letture
+  (`bkS`), passaggi (`bkA`, `bkInvW`, larghi abbastanza da tenere la pendenza ≥ `SM_BK_MIN_SLOPE`), Key e false
+  color (`fcMode` 5); `sm_bracket` applica il guadagno in stop dopo il bilanciamento e prima di `sm_tone5`.
+  `sm_develop_alpha` scrive la Key nell'alpha nei tre percorsi (CPU, Metal, OpenCL). Pannello: gruppo
+  `bracketGroup` in `DevelopFactory.cpp`, letto in `BuildParams.cpp`; `docs/BRACKETING.md`.
 - **Esporta LUT** (`develop/DevelopLut.cpp` + `LutExport.{h,cpp}`): salva un .cube 3D campionando
   `sm_develop` (lo stesso `math/` del render) sulla griglia size³; `tools/export_lut.py` è il
   prototipo Python equivalente, usato per verificare l'output senza ricompilare il plugin.
@@ -163,7 +169,8 @@ versione prima di una release. Non pubblicati ancora nelle release notes.
 - `gen/CameraColour.h` cerca la camera per il campo `model` del record della clip (`plugin_cache.py`) e per il codice
   del gamut: cambiare il nome di un modello nel lettore spegne il suo profilo.
 
-_Ultimo aggiornamento: 14/12/2026 — aggiunti `opencl/` (OpenCLApi.h, OpenCLKernels.h, OpenCL.cpp, kernels/Develop.cl),
+_Ultimo aggiornamento: 20/12/2026 — aggiunti `math/Bracket.h`, `tests/model/bracket.py`, `tests/test_bracketing.py`
+(Bracketing del Develop, `docs/BRACKETING.md`). Prima, 14/12/2026 — aggiunti `opencl/` (OpenCLApi.h, OpenCLKernels.h, OpenCL.cpp, kernels/Develop.cl),
 `gen/OpenCLSource.inc` e `tests/opencl_test.cpp` (render GPU OpenCL del Develop su Windows/Linux, #11). Prima, 11/12/2026 — aggiunti `develop/CameraColour`, `tools/camera_colour.py` e `gen/CameraColour.h`
 (Colori misurati, `docs/CAMERAS.md`). Prima, 26/11/2026 — aggiunti `creative/CreativeSheets.h` (generato) e `tools/creative/datasheets.py`
 (pellicole dalle schede tecniche, `docs/creative/SCHEDE_TECNICHE.md`). Prima, 26/11/2026 — aggiunto `shared/EraSetups.h` (setup d'epoca comuni a Creative e Audio). Prima, 24/11/2026 — `detail/` e `math/Detail*.h` sostituiti da `creative/` e `math/Creative.h`
