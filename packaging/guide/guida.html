@@ -110,7 +110,7 @@
     <tr><td class="k">False color (×3)</td><td>Viste di esposizione (bande ARRI), temperatura e tinta (come CineMatch)</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Ingresso</td><td>Spazio colore, Gamma, Rilevato, Colori misurati, Data level, Livello, Ripristina</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Senza metadata</td><td>Sblocca controlli: EI, Kelvin e Tint di ripresa scritti a mano (ProRes esterni)</td><td class="pg">5</td></tr>
-    <tr><td class="k">Uscita › Tone mapping</td><td>Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT</td><td class="pg">7</td></tr>
+    <tr><td class="k">Uscita › Tone mapping</td><td>Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT, Bracketing</td><td class="pg">7</td></tr>
     <tr><td class="k">Compressione · Mappatura gamut</td><td>RGC ACES (riferimento o parametrica); compressione saturazione nel gamut</td><td class="pg">7</td></tr>
     <tr><td class="k">Vibrance luci</td><td>Ridà colore alle luci chiare e poco sature dopo il tone mapping</td><td class="pg">7</td></tr>
     <tr><td class="k">Uscita › Spazio colore · Gamma</td><td>Come un CST; anche di scena: DaVinci WG / Intermediate <span class="new">3.2</span></td><td class="pg">7</td></tr>
@@ -491,6 +491,7 @@ full → video:  x' = x · 1023/876 − 64/876</div>
     <tr><td class="k">ACES 1.3</td><td>Reference Gamut Compression, RRT e ODT Rec.709 100 nit: OpenColorIO entro 10⁻⁵ (test).</td></tr>
     <tr><td class="k">OpenDRT</td><td>OpenDRT v1.1.0 di Jed Smith (GPL-3), look Standard, Rec.1886 100 nit: port del DCTL,
       entro 5·10⁻⁶ dal DCTL compilato; non confrontato in Resolve.</td></tr>
+    <tr><td class="k">Bracketing</td><td>Letture a 2, 3 o 5 EI fuse per zone in lineare (merge HDR); uscita come Nessuno. Non provato in Resolve.</td></tr>
   </table>
   <div class="cols" style="margin-top:1.4mm">
     <div>
