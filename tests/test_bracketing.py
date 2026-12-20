@@ -43,6 +43,19 @@ class BracketModel(unittest.TestCase):
             for (e0, o0), (e1, o1) in zip(pts, pts[1:]):
                 self.assertGreaterEqual((o1 - o0) / (e1 - e0), B.MIN_SLOPE - 1e-6, (panel, e0))
 
+    def test_every_panel_setting_is_safe(self):
+        """The panel has two controls, Letture and Scarto: each of their settings keeps the slope, grey and skin."""
+        for readings in range(4):
+            for tenth in range(10, 31):
+                b = B.setup_step(readings, tenth / 10.0)
+                pts = curve(b)
+                for (e0, o0), (e1, o1) in zip(pts, pts[1:]):
+                    self.assertGreaterEqual((o1 - o0) / (e1 - e0), B.MIN_SLOPE - 1e-6, (readings, tenth, e0))
+                for e in (-1.0, 0.0, 1.3):
+                    self.assertEqual(B.gain(e, b), 0.0)
+        self.assertEqual(B.setup_step(3, 2.0)['s'], [4.0, 2.0, 0.0, -2.0, -4.0])
+        self.assertEqual(B.setup_step(0, 9.0)['s'], [0.0, -3.0])
+
     def test_grey_and_skin_stay_on_the_nodes_EI(self):
         rnd = random.Random(5)
         for _ in range(200):

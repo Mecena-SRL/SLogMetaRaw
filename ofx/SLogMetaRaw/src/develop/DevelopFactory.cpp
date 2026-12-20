@@ -35,54 +35,39 @@ void DevelopFactory::describe(ImageEffectDescriptor& p_Desc)
 #endif
 }
 
-// Bracketing (math/Bracket.h): the readings, each with its false colour, how soft the zones meet, the Key.
+// Bracketing (math/Bracket.h): few controls on purpose. How many readings for the scene, how far apart, a false colour
+// to see each one, the Key. The rest (local fusion, transitions) is fixed where it looks natural on any scene.
 static void defineBracketing(ImageEffectDescriptor& d, PageParamDescriptor* page, GroupParamDescriptor* parent)
 {
     GroupParamDescriptor* g = defineGroup(d, page, "bracketGroup", "Bracketing", false, parent);
-    if (g) g->setHint("Con Tone mapping = Bracketing: la stessa clip letta a piu EI, come un bracketing in ripresa, "
-                      "e fusa in luce lineare. Ogni zona prende la lettura che la espone meglio. Le letture non "
-                      "aggiungono gamma dinamica: la distribuiscono per zone");
-    static const char* readOpts[] = { "2: medio + luci", "2: ombre + medio", "3: ombre, medio, luci",
-                                      "5: anche ombre profonde e luci estreme" };
+    if (g) g->setHint("Con Tone mapping = Bracketing: la stessa clip letta a piu EI e fusa come fa la camera in "
+                      "bracketing con merge HDR. Ogni zona prende la lettura che la espone meglio, guardando anche i "
+                      "pixel vicini, cosi i dettagli restano vivi. Grigio e incarnato restano sull'EI del nodo");
+    static const char* readOpts[] = { "2 letture: salva le luci", "2 letture: apre le ombre",
+                                      "3 letture: ombre, medio, luci", "5 letture: scene estreme" };
     defineChoice(d, page, "bracketReadings", "Letture", readOpts, 4, 2,
-                 "Quante letture fondere. Medio e l'EI del nodo (Esposizione): grigio e incarnato restano "
-                 "esattamente li. Ombre e una lettura piu chiara per le zone scure, Luci una piu scura per le alte "
-                 "luci", g);
+                 "Scegli dalla scena. Salva le luci: esterni, cielo, finestre che bruciano, ombre gia buone. Apre "
+                 "le ombre: interni bui, controluce morbido, luci gia buone. 3 letture: contrasto forte da tutte e "
+                 "due le parti, il punto di partenza per quasi tutto. 5 letture: notte con lampioni o insegne, sole "
+                 "in campo, finestra e stanza buia insieme. Prova 3; se il false color Luci mostra ancora rosso, o "
+                 "Ombre ancora viola, passa a 5", g);
+    defineSlider(d, page, "bracketStep", "Scarto", 2, 1, 3, 1, 3, 0.1,
+                 "Stop fra una lettura e l'altra, come lo scarto EV del bracketing in camera. 2 va bene quasi "
+                 "sempre; 1 = effetto leggero, quasi invisibile; 3 = scene estreme, piu compressione. Nessun valore "
+                 "rompe l'immagine: il contrasto non scende mai sotto il 30% e niente si inverte", g);
     defineInfo(d, page, g, "bracketInfo", "EI letture");
-    const char* fcHint = "False color di questa lettura: la sua zona a colori come il false color di Esposizione "
-                         "(verde = grigio, rosa = incarnato, giallo e rosso = clip, blu e viola = nero), il resto "
-                         "in grigio scuro";
-    struct Reading { const char* name; const char* label; double def, lo, hi; const char* fc; const char* hint; };
-    static const Reading readings[] = {
-        { "bracketDeep", "Ombre profonde", 4.0, 0.0, 6.0, "fcBracketDeep",
-          "Stop sopra l'EI del nodo per le ombre piu profonde (solo con 5 letture): almeno quanto Ombre" },
-        { "bracketShadows", "Ombre", 2.0, 0.0, 4.0, "fcBracketShadows",
-          "Stop sopra l'EI del nodo per le ombre: +2 = EI doppio due volte. Le ombre si aprono senza toccare "
-          "grigio e incarnato" },
-        { nullptr, "Medio", 0.0, 0.0, 0.0, "fcBracketMid", nullptr },
-        { "bracketLights", "Luci", -2.0, -4.0, 0.0, "fcBracketLights",
-          "Stop sotto l'EI del nodo per le alte luci: -2 = un quarto dell'EI. Le luci rientrano conservando il "
-          "loro contrasto" },
-        { "bracketExtreme", "Luci estreme", -4.0, -6.0, 0.0, "fcBracketExtreme",
-          "Stop sotto l'EI del nodo per le luci piu forti (solo con 5 letture): almeno quanto Luci" } };
-    for (const Reading& r : readings) {
-        if (r.name) defineSlider(d, page, r.name, r.label, r.def, r.lo, r.hi, r.lo, r.hi, 0.1, r.hint, g);
-        defineToggle(d, page, r.fc, r.name ? "False color" : "False color medio", "fc_exposure.png", fcHint, g);
-    }
-    defineSlider(d, page, "bracketLocal", "Fusione locale", 70, 0, 100, 0, 100, 1,
-                 "Come il merge HDR in camera: ogni zona sceglie la lettura guardando i pixel vicini, non solo se "
-                 "stessa, cosi i dettagli conservano il loro contrasto e l'immagine non si appiattisce. I bordi netti "
-                 "(una finestra, una lampada) fanno da confine: niente aloni. 0 = fusione globale, pixel per pixel. "
-                 "La LUT esportata usa sempre la fusione globale", g);
-    defineSlider(d, page, "bracketSoftness", "Morbidezza", 0, 0, 100, 0, 100, 1,
-                 "Quanto sono larghi i passaggi fra una lettura e l'altra. 0 = il passaggio piu stretto che resta "
-                 "naturale: il contrasto non scende mai sotto il 30%, l'immagine non si inverte e non si appiattisce, "
-                 "qualunque valore tu scelga. Piu alto = compressione distribuita su piu stop", g);
+    static const char* viewOpts[] = { "Spento", "Ombre profonde", "Ombre", "Medio", "Luci", "Luci estreme" };
+    defineChoice(d, page, "bracketView", "False color", viewOpts, 6, 0,
+                 "Mostra una lettura con la scala del false color di Esposizione, solo nella zona che governa (il "
+                 "resto in grigio scuro): verde = grigio, rosa = incarnato, giallo e rosso = clip, blu e viola = "
+                 "nero. Guarda Luci: niente rosso = luci salve. Guarda Ombre: niente viola = ombre salve. Spegnilo "
+                 "per vedere l'immagine", g);
     static const char* keyOpts[] = { "Nessuna", "Ombre", "Medio", "Luci" };
     defineChoice(d, page, "bracketKey", "Key (alpha)", keyOpts, 4, 0,
-                 "Scrive nell'alpha del nodo la zona di una lettura, con i bordi morbidi della fusione. In Resolve: "
-                 "tasto destro sul nodo, Use OFX Alpha, poi collega l'uscita alpha all'ingresso key di un nodo (per "
-                 "esempio Log MetaRaw Noise per pulire solo le ombre). L'immagine non cambia", g);
+                 "Scrive nell'alpha del nodo la zona di una lettura, con i bordi morbidi della fusione: per lavorare "
+                 "solo li in un altro nodo. Esempio: Ombre verso un nodo Log MetaRaw Noise per pulire solo le ombre. "
+                 "In Resolve: tasto destro sul nodo, Use OFX Alpha, poi collega l'uscita alpha all'ingresso key del "
+                 "nodo. L'immagine non cambia", g);
 }
 
 void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)

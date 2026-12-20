@@ -351,5 +351,9 @@ giorno, su richiesta di Ivan ("come il bracketing in camera Sony con merge autom
 default 70), filtro guidato self-guided degli stop su griglia di 270 righe, eps 0,25 stop², raggio 4% dell'altezza,
 portata massima 2 stop dal pixel; CPU, Metal, OpenCL dalla stessa matematica. Verificato: GPU OpenCL (PoCL) = CPU,
 modello Python = C++, niente aloni su un bordo di 10 stop, zone piatte = globale, Key che si sommano a 1. Metal solo in
-CI. Aperto: prova in Resolve; preset per Rec.709 (Luci più basse + Soft Clip); *Generate LUT* di Resolve non riproduce
-la fusione locale.
+CI. Poi, su richiesta di Ivan ("controlli semplici e universali… la fusione sceglila tu, meno opzioni ma spiegate
+bene"), il pannello è ridotto a quattro controlli: **Letture** con il contesto d'uso nel nome, **Scarto** 1…3 stop
+(default 2; con 5 letture le esterne a doppio scarto), **False color** (una scelta al posto di cinque spunte), **Key**.
+Tolti i cursori per lettura, Morbidezza e Fusione locale: la fusione è fissa a locale 70% con i passaggi più stretti
+(`sm_set_bracket_step`); test su ogni impostazione del pannello. Aperto: prova in Resolve; *Generate LUT* di Resolve
+non riproduce la fusione locale.

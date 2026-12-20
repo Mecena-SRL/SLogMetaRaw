@@ -276,21 +276,13 @@ void DevelopEffect::updateEnabledness()
         g->setIsSecret(gc != 2);
     }
     for (const std::string& name : toneParamNames()) getParam(name)->setEnabled(on);
-    // Bracketing: live with its Tone mapping; the sliders and views of readings the chosen count lacks are hidden
-    int drt = 0, readings = 2;
+    // Bracketing: live with its Tone mapping
+    int drt = 0;
     m_Rendering->getValue(drt);
-    m_BkReadings->getValue(readings);
     const bool bk = on && drt == kRenderBracketing;
-    const bool has[5] = { readings == 3, readings >= 1, true, readings != 1, readings == 3 };
-    for (int i = 0; i < 5; ++i) {
-        OFX::DoubleParam* s = i < 2 ? m_BkStops[i] : i > 2 ? m_BkStops[i - 1] : nullptr;
-        if (s) { s->setEnabled(bk); s->setIsSecret(!has[i]); }
-        m_BkFc[i]->setEnabled(bk);
-        m_BkFc[i]->setIsSecret(!has[i]);
-    }
     m_BkReadings->setEnabled(bk);
-    m_BkSoft->setEnabled(bk);
-    m_BkLocal->setEnabled(bk);
+    m_BkStep->setEnabled(bk);
+    m_BkView->setEnabled(bk);
     m_BkKey->setEnabled(bk);
     refreshToneVisibility(*this, m_Tones, m_TonesMore->getValue());
     OFX::DoubleParam* const refs[] = { m_ShotEI, m_ShotTemp, m_ShotTint };
@@ -368,9 +360,7 @@ std::string DevelopEffect::bracketText() const
     DevelopParams p = {};
     int readings = 2;
     m_BkReadings->getValue(readings);
-    double stops[4];
-    for (int i = 0; i < 4; ++i) stops[i] = m_BkStops[i]->getValue();
-    sm_set_bracket(&p, readings, stops, 0.0, 0, -1);
+    sm_set_bracket_step(&p, readings, m_BkStep->getValue(), 0, -1);
     static const char* const roles5[] = { "Ombre profonde", "Ombre", "Medio", "Luci", "Luci estreme" };
     static const char* const roles3[] = { "Ombre", "Medio", "Luci" };
     const int mid = readings == 3 ? 2 : readings >= 1 ? 1 : 0;

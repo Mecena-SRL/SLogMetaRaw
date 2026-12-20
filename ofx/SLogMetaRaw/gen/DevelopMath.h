@@ -1568,6 +1568,16 @@ static inline void sm_set_bracket(DevelopParams* p, int readings, const double s
                                 readings != 1 ? mid + 1 : -1, readings == 3 ? mid + 2 : -1 };
     if (fc >= 0 && fc < SM_BK_MAX && at[fc] >= 0) { p->fcMode = 5; p->bkFc = at[fc]; }
 }
+
+// The panel: readings step stops apart (1..3), the outer ones of five twice as far; transitions at their narrowest
+// safe width; local fusion at SM_BK_LOCAL (render() lays the grid, sm_set_bracket_grid).
+#define SM_BK_LOCAL 0.7
+static inline void sm_set_bracket_step(DevelopParams* p, int readings, double step, int key, int fc) {
+    step = fmin(fmax(step, 1.0), 3.0);
+    const double stops[4] = { 2.0 * step, step, -step, -2.0 * step };
+    sm_set_bracket(p, readings, stops, 0.0, key, fc);
+    p->bkLocal = (float)SM_BK_LOCAL;
+}
 #endif
 
 // ---- math/Develop.h

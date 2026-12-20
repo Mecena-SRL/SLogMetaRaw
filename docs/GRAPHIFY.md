@@ -107,7 +107,8 @@ common/  (condiviso dai nodi)
   coef, box; `sm_bkl_planes` su CPU in `DevelopProcessor::preProcess`, kernel `SLogMetaRawBk*` e
   `SLogMetaRawDevelopLocal` in Metal e OpenCL), poi `sm_develop_at` legge a, b del pixel. Griglia impostata per
   fotogramma in `DevelopEffect::render` (`sm_set_bracket_grid`); casi GPU = CPU in `tests/bracket_local_case.h`. Pannello: gruppo
-  `bracketGroup` in `DevelopFactory.cpp`, letto in `BuildParams.cpp`; `docs/BRACKETING.md`.
+  `bracketGroup` in `DevelopFactory.cpp` (Letture, Scarto, False color, Key), letto in `BuildParams.cpp` con
+  `sm_set_bracket_step` (scarto simmetrico, fusione locale fissa `SM_BK_LOCAL`); `docs/BRACKETING.md`.
 - **Esporta LUT** (`develop/DevelopLut.cpp` + `LutExport.{h,cpp}`): salva un .cube 3D campionando
   `sm_develop` (lo stesso `math/` del render) sulla griglia size³; `tools/export_lut.py` è il
   prototipo Python equivalente, usato per verificare l'output senza ricompilare il plugin.

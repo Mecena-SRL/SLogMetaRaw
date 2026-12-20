@@ -37,6 +37,15 @@ def setup(readings=2, deep=4.0, shadows=2.0, lights=-2.0, extreme=-4.0, soft=0.0
     return {'s': s, 'mid': mid, 'a': a, 'w': w, 'key': (lo, hi), 'fc': shown}
 
 
+LOCAL = 0.7   # SM_BK_LOCAL: the panel's fusion, fixed
+
+
+def setup_step(readings=2, step=2.0, key=0, fc=-1):
+    """sm_set_bracket_step, the panel: readings step stops apart, the outer ones of five twice as far."""
+    step = min(max(step, 1.0), 3.0)
+    return setup(readings, 2 * step, step, -step, -2 * step, 0.0, key, fc)
+
+
 def ev(xyz):
     return math.log2(max(xyz[1], 1e-9) / 0.18)
 
