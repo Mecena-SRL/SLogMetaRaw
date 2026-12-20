@@ -1,6 +1,6 @@
 # Changelog
 
-## Prossima versione (non rilasciata)
+## Log MetaRaw 4.6.0
 
 - **Develop, Bracketing**: nuova voce di *Tone mapping*. La clip viene riletta a 2, 3 o 5 EI (ombre, medio, luci, più
   ombre profonde e luci estreme) e le letture sono fuse per zone in luce lineare di scena, come il bracketing in camera

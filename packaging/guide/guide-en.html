@@ -110,7 +110,7 @@
     <tr><td class="k">False color (×3)</td><td>Exposure (ARRI bands), temperature and tint views (as in CineMatch)</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Ingresso</td><td>Colour space › Input: space, gamma, detected, measured colours, data level, reset</td><td class="pg">5</td></tr>
     <tr><td class="k">Spazio colore › Senza metadata</td><td>Without metadata: Sblocca controlli, type shot EI, Kelvin, tint</td><td class="pg">5</td></tr>
-    <tr><td class="k">Uscita › Tone mapping</td><td>Output: Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT</td><td class="pg">7</td></tr>
+    <tr><td class="k">Uscita › Tone mapping</td><td>Output: Nessuno (CST), ACES 2.0, Luminanza, Filmico, ACES 1.3, OpenDRT, Bracketing</td><td class="pg">7</td></tr>
     <tr><td class="k">Compressione · Mappatura gamut</td><td>Gamut compression (ACES RGC) and gamut mapping (saturation)</td><td class="pg">7</td></tr>
     <tr><td class="k">Vibrance luci</td><td>Highlight vibrance: colour back into bright, pale highlights after rendering</td><td class="pg">7</td></tr>
     <tr><td class="k">Uscita › Spazio colore · Gamma</td><td>Like a CST; scene encodings too: DaVinci WG / Intermediate <span class="new">3.2</span></td><td class="pg">7</td></tr>
@@ -491,6 +491,7 @@ full → video:  x' = x · 1023/876 − 64/876</div>
     <tr><td class="k">ACES 1.3</td><td>Reference Gamut Compression, RRT and ODT Rec.709 100 nit: OpenColorIO within 10⁻⁵ (tests).</td></tr>
     <tr><td class="k">OpenDRT</td><td>OpenDRT v1.1.0 by Jed Smith (GPL-3), Standard look, Rec.1886 100 nit: a port of the DCTL,
       within 5·10⁻⁶ of the compiled DCTL; not compared inside Resolve.</td></tr>
+    <tr><td class="k">Bracketing</td><td>2, 3 or 5 EI readings fused by zones, like an HDR merge. Not tried in Resolve.</td></tr>
   </table>
   <div class="cols" style="margin-top:1.4mm">
     <div>
