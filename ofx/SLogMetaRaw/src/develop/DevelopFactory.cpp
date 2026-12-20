@@ -35,6 +35,41 @@ void DevelopFactory::describe(ImageEffectDescriptor& p_Desc)
 #endif
 }
 
+// Bracketing (math/Bracket.h): few controls on purpose. How many readings for the scene, how far apart, a false colour
+// to see each one, the Key. The rest (local fusion, transitions) is fixed where it looks natural on any scene.
+static void defineBracketing(ImageEffectDescriptor& d, PageParamDescriptor* page, GroupParamDescriptor* parent)
+{
+    GroupParamDescriptor* g = defineGroup(d, page, "bracketGroup", "Bracketing", false, parent);
+    if (g) g->setHint("Con Tone mapping = Bracketing: la stessa clip letta a piu EI e fusa come fa la camera in "
+                      "bracketing con merge HDR. Ogni zona prende la lettura che la espone meglio, guardando anche i "
+                      "pixel vicini, cosi i dettagli restano vivi. Grigio e incarnato restano sull'EI del nodo");
+    static const char* readOpts[] = { "2 letture: salva le luci", "2 letture: apre le ombre",
+                                      "3 letture: ombre, medio, luci", "5 letture: scene estreme" };
+    defineChoice(d, page, "bracketReadings", "Letture", readOpts, 4, 2,
+                 "Scegli dalla scena. Salva le luci: esterni, cielo, finestre che bruciano, ombre gia buone. Apre "
+                 "le ombre: interni bui, controluce morbido, luci gia buone. 3 letture: contrasto forte da tutte e "
+                 "due le parti, il punto di partenza per quasi tutto. 5 letture: notte con lampioni o insegne, sole "
+                 "in campo, finestra e stanza buia insieme. Prova 3; se il false color Luci mostra ancora rosso, o "
+                 "Ombre ancora viola, passa a 5", g);
+    defineSlider(d, page, "bracketStep", "Scarto", 2, 1, 3, 1, 3, 0.1,
+                 "Stop fra una lettura e l'altra, come lo scarto EV del bracketing in camera. 2 va bene quasi "
+                 "sempre; 1 = effetto leggero, quasi invisibile; 3 = scene estreme, piu compressione. Nessun valore "
+                 "rompe l'immagine: il contrasto non scende mai sotto il 30% e niente si inverte", g);
+    defineInfo(d, page, g, "bracketInfo", "EI letture");
+    static const char* viewOpts[] = { "Spento", "Ombre profonde", "Ombre", "Medio", "Luci", "Luci estreme" };
+    defineChoice(d, page, "bracketView", "False color", viewOpts, 6, 0,
+                 "Mostra una lettura con la scala del false color di Esposizione, solo nella zona che governa (il "
+                 "resto in grigio scuro): verde = grigio, rosa = incarnato, giallo e rosso = clip, blu e viola = "
+                 "nero. Guarda Luci: niente rosso = luci salve. Guarda Ombre: niente viola = ombre salve. Spegnilo "
+                 "per vedere l'immagine", g);
+    static const char* keyOpts[] = { "Nessuna", "Ombre", "Medio", "Luci" };
+    defineChoice(d, page, "bracketKey", "Key (alpha)", keyOpts, 4, 0,
+                 "Scrive nell'alpha del nodo la zona di una lettura, con i bordi morbidi della fusione: per lavorare "
+                 "solo li in un altro nodo. Esempio: Ombre verso un nodo Log MetaRaw Noise per pulire solo le ombre. "
+                 "In Resolve: tasto destro sul nodo, Use OFX Alpha, poi collega l'uscita alpha all'ingresso key del "
+                 "nodo. L'immagine non cambia", g);
+}
+
 void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
 {
     resetParamNames();
@@ -121,8 +156,8 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
 
     GroupParamDescriptor* output = defineGroup(d, page, "outputGroup", "Uscita", true, space);
     static const char* drtOpts[] = { "Nessuno (CST)", "ACES 2.0", "Luminanza (stile DaVinci)", "Filmico", "ACES 1.3",
-                                     "OpenDRT" };
-    defineChoice(d, page, "rendering", "Tone mapping", drtOpts, 6, 0,
+                                     "OpenDRT", "Bracketing" };
+    defineChoice(d, page, "rendering", "Tone mapping", drtOpts, 7, 0,
                  "Come la scena diventa immagine per lo schermo (Rendering display). Nessuno: conversione diretta, le "
                  "luci oltre il bianco tagliano. ACES 2.0: Output Transform SDR 100 nit Rec.709. Luminanza: curva sulla "
                  "luminanza, tinte conservate (approssima il tone mapping DaVinci). Filmico: curva per canale come una "
@@ -130,7 +165,9 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
                  "Jed Smith, look Standard, Rec.1886 100 nit. Sceglierlo imposta Compressione e Mappatura gamut "
                  "consigliate, che puoi cambiare. Timeline = Rec.709 / Gamma 2.4. Con uno spazio o una curva di scena "
                  "(DaVinci WG / Intermediate) l'immagine resa per Rec.709 viaggia in quella codifica, per altri plugin: "
-                 "un CST verso Rec.709 / Gamma 2.4 senza tone mapping la riporta identica", output);
+                 "un CST verso Rec.709 / Gamma 2.4 senza tone mapping la riporta identica. Bracketing: la clip riletta a piu EI e "
+                 "fusa per zone in luce lineare (gruppo Bracketing), poi convertita come Nessuno nello Spazio colore e "
+                 "Gamma che scegli: S-Log3, ACEScct, DaVinci WG / Intermediate o Rec.709", output);
     static const char* gcOpts[] = { "Nessuna", "ACES riferimento (RGC)", "ACES parametrica" };
     defineChoice(d, page, "gamutCompress", "Compressione gamut", gcOpts, 3, 0,
                  "Come Gamut Compress Type del Color Space Transform: riporta in ACES AP1 i colori della camera fuori "
@@ -173,6 +210,8 @@ void DevelopFactory::describeInContext(ImageEffectDescriptor& d, ContextEnum)
     defineButton(d, page, "exportLut", "Esporta LUT (.cube)",
                  "Salva una LUT 3D .cube con White Balance, Exposure, Toni e conversione Color Space / Gamma di "
                  "questo nodo. Ingresso: il segnale che entra nel nodo", output);
+
+    defineBracketing(d, page, space);
 
     GroupParamDescriptor* tones = defineGroup(d, page, "tonesGroup", "Toni", true);
     GroupParamDescriptor* zones = defineGroup(d, page, "zonesGroup", "Zone", false);

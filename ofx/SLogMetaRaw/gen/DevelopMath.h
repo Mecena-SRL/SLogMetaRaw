@@ -82,6 +82,7 @@ SM_FN float sm_clamp(float v, float a, float b) { return SM_MIN(SM_MAX(v, a), b)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #define SM_T5_SLOTS 7
+#define SM_BK_MAX 5        // Bracketing: most readings
 #define SM_T5_UP 4         // slots below this act on the tones above their edge, the rest below
 
 // The tone curve in stops, shared by both nodes: Contrast, the Highlights shoulder, the slots in their
@@ -118,7 +119,7 @@ struct DevelopParams {
     int levelGamma;    // transfer of that domain
     float levelGain;   // code value -> code value, affine
     float levelOffset;
-    int fcMode;        // false colour: 0 off, 1 exposure, 2 temperature, 3 tint, 4 zones
+    int fcMode;        // false colour: 0 off, 1 exposure, 2 temperature, 3 tint, 4 zones, 5 a Bracketing reading
     float fcU;         // CIE 1960 uv of the working space white (D65)
     float fcV;
     float fcKu;        // uv deviation -> slider units, from sm_fc_calibrate
@@ -152,6 +153,24 @@ struct DevelopParams {
     int gmOn;          // Mappatura gamut: 1 = saturation compression into the output gamut before the rendering
     int mcOn;          // Colori misurati: 1 = the camera's measured correction (tools/camera_colour.py)
     float mc[9];       // its white-preserving matrix in XYZ D65, at the Kelvin of the shot
+    // Bracketing (math/Bracket.h), filled by sm_set_bracket: readings of the same clip at other EIs, fused in
+    // scene-linear light by the luminance they read best
+    int bkN;           // readings, 0 = off; ordered from the one kept in the deepest shadows to the brightest lights
+    int bkMid;         // the reading at the node's EI (0 stops)
+    float bkS[SM_BK_MAX];        // exposure of each reading in stops over the node's EI
+    float bkA[SM_BK_MAX - 1];    // transition k (reading k -> k + 1) starts at bkA[k] stops of scene luminance
+    float bkInvW[SM_BK_MAX - 1]; // and spans 1 / bkInvW[k] stops
+    int bkKeyLo;       // Key: alpha = the weight of readings bkKeyLo..bkKeyHi; bkKeyLo < 0 leaves the alpha as it is
+    int bkKeyHi;
+    int bkFc;          // the reading shown in false colour (fcMode 5)
+    // Bracketing, local fusion (math/BracketLocal.h): the readings chosen on each pixel's neighbourhood, as a camera's
+    // HDR merge does. 0 = global. The grid is set per frame by sm_set_bracket_grid.
+    float bkLocal;     // 0..1, how much of the neighbourhood is followed
+    int bkF;           // grid cell: bkF x bkF pixels
+    int bkLw;          // grid size
+    int bkLh;
+    int bkR;           // radius of the box filters, in cells
+    float bkEps;       // edge threshold of the guided filter, stops squared
 };
 
 // ---- math/Transfer.h
@@ -1439,18 +1458,139 @@ SM_FN SMf3 sm_highlight_vibrance(SMf3 c, float a, int space) {
     return smf3(y + m * d[0], y + m * d[1], y + m * d[2]);
 }
 
+// ---- math/Bracket.h
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Bracketing: the clip read again at other EIs, as if bracketed, and fused in scene-linear light. Each pixel takes
+// the reading that suits its luminance: the brighter readings in the shadows, the node's own EI on grey and skin, the
+// darker ones in the lights. One clip holds one exposure: the readings add no range, they lay it out by zones.
+//
+// The fusion is a gain in stops on luminance, the same on the three channels (hue and saturation stay). In a zone
+// the gain is constant, so the zone keeps its contrast; between two readings it eases from one to the other with a
+// smoothstep. sm_set_bracket makes every transition wide enough that the curve keeps a slope of SM_BK_MIN_SLOPE or
+// more: the image can never invert or flatten, whatever the sliders say. Grey and skin (SM_BK_MID_LO..HI stops) stay
+// on the node's EI untouched.
+#define SM_BK_MID_LO -1.0f
+#define SM_BK_MID_HI 1.3f
+#define SM_BK_MIN_SLOPE 0.3f
+#define SM_BK_REACH 2.0f     // local fusion: the neighbourhood is never read further than this from the pixel
+
+// stops of scene luminance over 18% grey, as the exposure false colour reads them
+SM_FN float sm_bk_ev(SMf3 xyz) { return SM_LOG2((xyz.y > 1e-9f ? xyz.y : 1e-9f) / 0.18f); }
+
+// how far transition k has gone at ev, 0..1
+SM_FN float sm_bk_step(float ev, int k, SM_CREF(DevelopParams) p) {
+    float t = sm_clamp((ev - p.bkA[k]) * p.bkInvW[k], 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// the gain in stops at ev, summed outwards from the medium reading: exactly 0 on grey and skin
+SM_FN float sm_bk_gain(float ev, SM_CREF(DevelopParams) p) {
+    float g = 0.0f;
+    for (int k = 0; k + 1 < p.bkN; ++k) {
+        float t = sm_bk_step(ev, k, p);
+        g += k < p.bkMid ? (1.0f - t) * (p.bkS[k] - p.bkS[k + 1]) : t * (p.bkS[k + 1] - p.bkS[k]);
+    }
+    return g;
+}
+
+// the weight of readings lo..hi at ev: they sum to 1 over all the readings
+SM_FN float sm_bk_weight(float ev, int lo, int hi, SM_CREF(DevelopParams) p) {
+    float below = lo > 0 ? sm_bk_step(ev, lo - 1, p) : 1.0f;
+    float above = hi + 1 < p.bkN ? sm_bk_step(ev, hi, p) : 0.0f;
+    return below - above;
+}
+
+// ev: the stops the fusion reads, the pixel's own (sm_bk_ev) or its neighbourhood's (local fusion)
+SM_FN SMf3 sm_bracket(SMf3 xyz, float ev, SM_CREF(DevelopParams) p) {
+    float k = SM_EXP2(sm_bk_gain(ev, p));
+    return smf3(xyz.x * k, xyz.y * k, xyz.z * k);
+}
+
+// Key: the alpha the node writes, the weight of the keyed readings (a soft mask of their zone) or the input's
+SM_FN float sm_bk_alpha(float ev, float a, SM_CREF(DevelopParams) p) {
+    if (p.bkN == 0 || p.bkKeyLo < 0) return a;
+    if (p.bkKeyHi < p.bkKeyLo) return 0.0f;
+    return sm_bk_weight(ev, p.bkKeyLo, p.bkKeyHi, p);
+}
+
+// fcMode 5: reading bkFc through the exposure false colour where it is the one used, the rest dimmed grey.
+// read: the stops the fusion reads (sm_bracket); head: sm_fc_headroom at the node's EI.
+SM_FN SMf3 sm_fc_bracket(SMf3 xyz, float read, float head, SM_CREF(DevelopParams) p) {
+    float ev = sm_bk_ev(xyz), s = p.bkS[p.bkFc];
+    SMf3 c = sm_fc_exposure(ev + s, head - s);
+    float w = sm_bk_weight(read, p.bkFc, p.bkFc, p);
+    float mono = 0.5f * sm_clamp((ev + s + 6.0f) / 11.5f, 0.06f, 0.92f) * (1.0f - w);
+    return smf3(c.x * w + mono, c.y * w + mono, c.z * w + mono);
+}
+
+#ifndef SM_GPU
+// Readings: 0 medium + lights, 1 shadows + medium, 2 shadows, medium, lights, 3 the five. Stops: deep shadows,
+// shadows, lights, extreme lights over the node's EI; each is kept on its side of grey and beyond its neighbour
+// nearer grey. soft 0..1 widens every transition (gentler, the compression spread over more stops). key: 0 none,
+// 1 the shadow readings, 2 the medium one, 3 the light ones. fc: the reading shown in false colour, by role, or -1.
+static inline void sm_set_bracket(DevelopParams* p, int readings, const double stops[4], double soft, int key, int fc) {
+    if (readings < 0 || readings > 3) readings = 2;
+    const double shadows = fmin(fmax(stops[1], 0.0), 4.0), deep = fmin(fmax(stops[0], shadows), 6.0);
+    const double lights = fmin(fmax(stops[2], -4.0), 0.0), extreme = fmax(fmin(stops[3], lights), -6.0);
+    double s[SM_BK_MAX];
+    int n = 0;
+    if (readings == 3) s[n++] = deep;
+    if (readings >= 1) s[n++] = shadows;
+    const int mid = n;
+    s[n++] = 0.0;
+    if (readings != 1) s[n++] = lights;
+    if (readings == 3) s[n++] = extreme;
+    p->bkN = n;
+    p->bkMid = mid;
+    for (int i = 0; i < n; ++i) p->bkS[i] = (float)s[i];
+    // transition k eases from reading k to k + 1; wide enough that the slope 1 - 1.5 dS / W stays >= the minimum
+    const double widen = 1.0 + 1.5 * fmin(fmax(soft, 0.0), 1.0);
+    double w[SM_BK_MAX - 1];
+    for (int k = 0; k + 1 < n; ++k)
+        w[k] = fmax(1.0, 1.5 * fabs(s[k + 1] - s[k]) / (1.0 - SM_BK_MIN_SLOPE)) * widen;
+    double edge = SM_BK_MID_LO;   // outwards from grey: the shadow transitions end where the next one starts
+    for (int k = mid - 1; k >= 0; --k) {
+        edge -= w[k];
+        p->bkA[k] = (float)edge;
+    }
+    edge = SM_BK_MID_HI;
+    for (int k = mid; k + 1 < n; ++k) {
+        p->bkA[k] = (float)edge;
+        edge += w[k];
+    }
+    for (int k = 0; k + 1 < n; ++k) p->bkInvW[k] = (float)(1.0 / w[k]);
+    // key: an empty side (no shadow reading, say) keys nothing
+    p->bkKeyLo = key == 1 ? 0 : key == 2 ? mid : key == 3 ? mid + 1 : -1;
+    p->bkKeyHi = key == 1 ? mid - 1 : key == 2 ? mid : key == 3 ? n - 1 : -1;
+    // fc: 0 deep shadows, 1 shadows, 2 medium, 3 lights, 4 extreme lights; a role these readings lack shows the picture
+    const int at[SM_BK_MAX] = { readings == 3 ? 0 : -1, readings >= 1 ? mid - 1 : -1, mid,
+                                readings != 1 ? mid + 1 : -1, readings == 3 ? mid + 2 : -1 };
+    if (fc >= 0 && fc < SM_BK_MAX && at[fc] >= 0) { p->fcMode = 5; p->bkFc = at[fc]; }
+}
+
+// The panel: readings step stops apart (1..3), the outer ones of five twice as far; transitions at their narrowest
+// safe width; local fusion at SM_BK_LOCAL (render() lays the grid, sm_set_bracket_grid).
+#define SM_BK_LOCAL 0.7
+static inline void sm_set_bracket_step(DevelopParams* p, int readings, double step, int key, int fc) {
+    step = fmin(fmax(step, 1.0), 3.0);
+    const double stops[4] = { 2.0 * step, step, -step, -2.0 * step };
+    sm_set_bracket(p, readings, stops, 0.0, key, fc);
+    p->bkLocal = (float)SM_BK_LOCAL;
+}
+#endif
+
 // ---- math/Develop.h
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
-    if (p.bypass != 0 && p.levelFix == 0) return in;
-    SMf3 lin = smf3(sm_decode(in.x, p.nodeGamma), sm_decode(in.y, p.nodeGamma),
-                    sm_decode(in.z, p.nodeGamma));
-    lin = sm_fix_levels(lin, p);
-    if (p.bypass != 0)   // data level only: the develop is off for this clip
-        return smf3(sm_encode(lin.x, p.nodeGamma), sm_encode(lin.y, p.nodeGamma),
-                    sm_encode(lin.z, p.nodeGamma));
-    lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
+// The code values decoded and their levels fixed: linear light in the node's gamut.
+SM_FN SMf3 sm_develop_linear(SMf3 in, SM_CREF(DevelopParams) p) {
+    SMf3 lin = smf3(sm_decode(in.x, p.nodeGamma), sm_decode(in.y, p.nodeGamma), sm_decode(in.z, p.nodeGamma));
+    return sm_fix_levels(lin, p);
+}
+
+// The exposed pixel in scene-linear XYZ after white balance: what the measuring views and the Bracketing read.
+SM_FN SMf3 sm_develop_scene(SMf3 lin, SM_CREF(DevelopParams) p) {
     SMf3 xyz = sm_to_xyz(lin, p.nodeSpace);
     if (p.mcOn != 0) xyz = sm_mul_p(p.mc, 0, xyz);   // Colori misurati
 
@@ -1458,9 +1598,30 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
     SMf3 lms = sm_mul(SM_BRADFORD, 0, xyz);
     lms = smf3(lms.x * p.ratioL, lms.y * p.ratioM, lms.z * p.ratioS);
     xyz = sm_mul(SM_BRADFORD, 9, lms);
-    xyz = smf3(xyz.x * p.norm, xyz.y * p.norm, xyz.z * p.norm);
+    return smf3(xyz.x * p.norm, xyz.y * p.norm, xyz.z * p.norm);
+}
 
+// The stops the Bracketing reads at this pixel: its own, or with local fusion its neighbourhood's, the guided
+// filter's model a * ev + b sampled here (math/BracketLocal.h), kept within SM_BK_REACH stops and blended by bkLocal.
+SM_FN float sm_bk_read_ev(SMf3 xyz, float la, float lb, SM_CREF(DevelopParams) p) {
+    float ev = sm_bk_ev(xyz);
+    if (p.bkLocal <= 0.0f) return ev;
+    return ev + p.bkLocal * sm_clamp(la * ev + lb - ev, -SM_BK_REACH, SM_BK_REACH);
+}
+
+// la, lb: the local model at this pixel (sm_bkl_sample); unused when the fusion is global.
+SM_FN SMf3 sm_develop_at(SMf3 in, float la, float lb, SM_CREF(DevelopParams) p) {
+    if (p.bypass != 0 && p.levelFix == 0) return in;
+    SMf3 lin = sm_develop_linear(in, p);
+    if (p.bypass != 0)   // data level only: the develop is off for this clip
+        return smf3(sm_encode(lin.x, p.nodeGamma), sm_encode(lin.y, p.nodeGamma),
+                    sm_encode(lin.z, p.nodeGamma));
+    lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
+    SMf3 xyz = sm_develop_scene(lin, p);
+
+    if (p.fcMode == 5) return sm_fc_emit(sm_fc_bracket(xyz, sm_bk_read_ev(xyz, la, lb, p), sm_fc_headroom(lin, p), p), p);
     if (p.fcMode != 0) return sm_fc_emit(sm_false_color(xyz, sm_fc_headroom(lin, p), p), p);
+    if (p.bkN != 0) xyz = sm_bracket(xyz, sm_bk_read_ev(xyz, la, lb, p), p);   // Bracketing: fused in scene light, before the tones and the output
     if (p.toneOn != 0 || p.colorOn != 0 || p.curve.roofOn != 0) xyz = sm_tone5(xyz, p);
 
     if (p.gcOn != 0) xyz = sm_gamut_compress(xyz, p);
@@ -1477,6 +1638,150 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
     if (p.gmOn != 0) o = sm_gamut_map(o);
     return smf3(sm_encode(o.x, gamma), sm_encode(o.y, gamma), sm_encode(o.z, gamma));
 }
+
+SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) { return sm_develop_at(in, 1.0f, 0.0f, p); }
+
+// The alpha the node writes: the input's, or the Bracketing Key.
+SM_FN float sm_develop_alpha_at(SMf3 in, float a, float la, float lb, SM_CREF(DevelopParams) p) {
+    if (p.bypass != 0 || p.bkN == 0 || p.bkKeyLo < 0) return a;
+    SMf3 lin = sm_develop_linear(in, p);
+    SMf3 xyz = sm_develop_scene(smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo), p);
+    return sm_bk_alpha(sm_bk_read_ev(xyz, la, lb, p), a, p);
+}
+SM_FN float sm_develop_alpha(SMf3 in, float a, SM_CREF(DevelopParams) p) {
+    return sm_develop_alpha_at(in, a, 1.0f, 0.0f, p);
+}
+
+// ---- math/BracketLocal.h
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Bracketing, local fusion: like a camera's HDR merge, each pixel takes its readings from the luminance of its
+// neighbourhood instead of its own. A small texture keeps the gain of the area it sits in, so it keeps its own
+// contrast (slope 1) even where the global fusion would compress it; a large area still gets its reading.
+//
+// The neighbourhood is a guided filter of the stops (He et al. 2013, self-guided), which follows edges stronger than
+// sqrt(bkEps) stops instead of blurring across them: no halo around a window or a lamp. It runs on a grid of
+// bkF x bkF cells and comes back to full size guided by the pixel itself (fast guided filter, He & Sun 2015).
+// The neighbourhood is never trusted beyond SM_BK_REACH stops from the pixel, and bkLocal blends it with the pixel's
+// own stops: at 0 the fusion is the global one exactly.
+//
+// The passes, the same on the CPU, Metal and OpenCL: down (mean of the stops and of their squares per cell), box
+// horizontal and vertical, coef (the linear model a, b of each window), box again, then the develop, which samples
+// a and b at the pixel. Planes hold two floats per cell.
+#define SM_BKL_GRID 270     // grid height for any frame size: the same look in a proxy and in the final render
+#define SM_BKL_RADIUS 0.04f // box radius, as a fraction of the grid height
+
+#if defined(__OPENCL_C_VERSION__)
+#define SM_GIN __global const float*
+#define SM_GOUT __global float*
+#elif defined(__METAL_VERSION__)
+#define SM_GIN device const float*
+#define SM_GOUT device float*
+#else
+#define SM_GIN const float*
+#define SM_GOUT float*
+#endif
+
+// integer min / max: fmin and fmax are float-only in OpenCL C
+SM_FN int sm_imin(int a, int b) { return a < b ? a : b; }
+SM_FN int sm_imax(int a, int b) { return a > b ? a : b; }
+
+// The guide: the pixel's stops over 18% grey, after exposure and white balance.
+SM_FN float sm_bkl_guide(SMf3 in, SM_CREF(DevelopParams) p) {
+    SMf3 lin = sm_develop_linear(in, p);
+    return sm_bk_ev(sm_develop_scene(smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo), p));
+}
+
+// Cell (cx, cy) of the grid: mean stops and mean squared stops of its pixels. img: RGBA, rowPixels per row.
+SM_FN void sm_bkl_down(int cx, int cy, SM_GIN img, int w, int h, int rowPixels, SM_GOUT plane,
+                       SM_CREF(DevelopParams) p) {
+    int x0 = cx * p.bkF, y0 = cy * p.bkF;
+    int x1 = sm_imin(x0 + p.bkF, w), y1 = sm_imin(y0 + p.bkF, h);
+    float s = 0.0f, s2 = 0.0f;
+    int n = 0;
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x) {
+            int i = (y * rowPixels + x) * 4;
+            float e = sm_bkl_guide(smf3(img[i], img[i + 1], img[i + 2]), p);
+            s += e;
+            s2 += e * e;
+            ++n;
+        }
+    int o = (cy * p.bkLw + cx) * 2;
+    plane[o] = n > 0 ? s / (float)n : 0.0f;
+    plane[o + 1] = n > 0 ? s2 / (float)n : 0.0f;
+}
+
+// Mean over 2 bkR + 1 cells along x (horiz) or y, both values of the plane; the window shrinks at the borders.
+SM_FN void sm_bkl_box(int cx, int cy, SM_GIN src, SM_GOUT dst, int horiz, SM_CREF(DevelopParams) p) {
+    int c = horiz != 0 ? cx : cy, len = horiz != 0 ? p.bkLw : p.bkLh;
+    int lo = sm_imax(c - p.bkR, 0), hi = sm_imin(c + p.bkR, len - 1);
+    float a = 0.0f, b = 0.0f;
+    for (int k = lo; k <= hi; ++k) {
+        int i = (horiz != 0 ? cy * p.bkLw + k : k * p.bkLw + cx) * 2;
+        a += src[i];
+        b += src[i + 1];
+    }
+    float inv = 1.0f / (float)(hi - lo + 1);
+    int o = (cy * p.bkLw + cx) * 2;
+    dst[o] = a * inv;
+    dst[o + 1] = b * inv;
+}
+
+// The window's linear model out = a * stops + b, from its mean and mean square: a near 1 across an edge (kept),
+// near 0 on a flat area (the area's mean).
+SM_FN void sm_bkl_coef(int i, SM_GOUT plane, SM_CREF(DevelopParams) p) {
+    float m = plane[i * 2], var = SM_MAX(plane[i * 2 + 1] - m * m, 0.0f);
+    float a = var / (var + p.bkEps);
+    plane[i * 2] = a;
+    plane[i * 2 + 1] = m - a * m;
+}
+
+// a and b at pixel (x, y), bilinear between cell centres: x = a, y = b.
+SM_FN SMf3 sm_bkl_sample(int x, int y, SM_GIN plane, SM_CREF(DevelopParams) p) {
+    float inv = 1.0f / (float)p.bkF;
+    float u = sm_clamp(((float)x + 0.5f) * inv - 0.5f, 0.0f, (float)(p.bkLw - 1));
+    float v = sm_clamp(((float)y + 0.5f) * inv - 0.5f, 0.0f, (float)(p.bkLh - 1));
+    int u0 = (int)u, v0 = (int)v;
+    int u1 = sm_imin(u0 + 1, p.bkLw - 1), v1 = sm_imin(v0 + 1, p.bkLh - 1);
+    float fu = u - (float)u0, fv = v - (float)v0;
+    int i00 = (v0 * p.bkLw + u0) * 2, i10 = (v0 * p.bkLw + u1) * 2;
+    int i01 = (v1 * p.bkLw + u0) * 2, i11 = (v1 * p.bkLw + u1) * 2;
+    float w00 = (1.0f - fu) * (1.0f - fv), w10 = fu * (1.0f - fv), w01 = (1.0f - fu) * fv, w11 = fu * fv;
+    return smf3(plane[i00] * w00 + plane[i10] * w10 + plane[i01] * w01 + plane[i11] * w11,
+                plane[i00 + 1] * w00 + plane[i10 + 1] * w10 + plane[i01 + 1] * w01 + plane[i11 + 1] * w11, 0.0f);
+}
+
+#ifndef SM_GPU
+// The grid for a w x h frame, and the local amount (0..1). A grid needs at least 2 x 2 cells, else the fusion stays
+// global.
+static inline void sm_set_bracket_grid(DevelopParams* p, int w, int h, double amount) {
+    p->bkLocal = 0.0f;
+    if (p->bkN == 0 || !(amount > 0.0) || w < 2 || h < 2) return;
+    p->bkF = h > SM_BKL_GRID ? (h + SM_BKL_GRID - 1) / SM_BKL_GRID : 1;
+    p->bkLw = (w + p->bkF - 1) / p->bkF;
+    p->bkLh = (h + p->bkF - 1) / p->bkF;
+    p->bkR = (int)fmax(1.0, floor(p->bkLh * (double)SM_BKL_RADIUS + 0.5));
+    p->bkEps = 0.25f;
+    if (p->bkLw < 2 || p->bkLh < 2) return;
+    p->bkLocal = (float)fmin(amount, 1.0);
+}
+
+// The grid passes on the CPU, as the kernels run them. plane, tmp: bkLw * bkLh * 2 floats; a, b end in plane.
+static inline void sm_bkl_planes(const float* img, int w, int h, int rowPixels, const DevelopParams* p, float* plane,
+                                 float* tmp) {
+    for (int cy = 0; cy < p->bkLh; ++cy)
+        for (int cx = 0; cx < p->bkLw; ++cx) sm_bkl_down(cx, cy, img, w, h, rowPixels, plane, *p);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int cy = 0; cy < p->bkLh; ++cy)
+            for (int cx = 0; cx < p->bkLw; ++cx) sm_bkl_box(cx, cy, plane, tmp, 1, *p);
+        for (int cy = 0; cy < p->bkLh; ++cy)
+            for (int cx = 0; cx < p->bkLw; ++cx) sm_bkl_box(cx, cy, tmp, plane, 0, *p);
+        if (pass == 0)
+            for (int i = 0; i < p->bkLw * p->bkLh; ++i) sm_bkl_coef(i, plane, *p);
+    }
+}
+#endif
 
 // ---- math/Creative.h
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -3502,9 +3807,9 @@ static inline void sm_display_encoding(int* gamma) {
 
 // Up to 3.1.0 each rendering had its gamut steps built in; they are now Compressione gamut (1 = ACES reference) and
 // Mappatura gamut (1 = saturation compression). A node saved before is migrated to these, and choosing a rendering
-// proposes them. Index = rendering (Params.h drt).
-static const int SM_DRT_GAMUT_COMPRESS[6] = { 0, 0, 1, 1, 1, 0 };
-static const int SM_DRT_GAMUT_MAP[6] = { 0, 0, 1, 1, 0, 0 };
+// proposes them. Index = the Tone mapping choice (Params.h drt; 6 = Bracketing, a conversion like Nessuno).
+static const int SM_DRT_GAMUT_COMPRESS[7] = { 0, 0, 1, 1, 1, 0, 0 };
+static const int SM_DRT_GAMUT_MAP[7] = { 0, 0, 1, 1, 0, 0, 1 };
 // ACES 1.3 Reference Gamut Compression: thresholds and limits (cyan, magenta, yellow), then the power.
 static const double SM_RGC_REFERENCE[7] = { 0.815, 0.803, 0.880, 1.147, 1.264, 1.312, 1.2 };
 

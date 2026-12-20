@@ -3,6 +3,7 @@
 #include "Common.h"
 
 #define SM_T5_SLOTS 7
+#define SM_BK_MAX 5        // Bracketing: most readings
 #define SM_T5_UP 4         // slots below this act on the tones above their edge, the rest below
 
 // The tone curve in stops, shared by both nodes: Contrast, the Highlights shoulder, the slots in their
@@ -39,7 +40,7 @@ struct DevelopParams {
     int levelGamma;    // transfer of that domain
     float levelGain;   // code value -> code value, affine
     float levelOffset;
-    int fcMode;        // false colour: 0 off, 1 exposure, 2 temperature, 3 tint, 4 zones
+    int fcMode;        // false colour: 0 off, 1 exposure, 2 temperature, 3 tint, 4 zones, 5 a Bracketing reading
     float fcU;         // CIE 1960 uv of the working space white (D65)
     float fcV;
     float fcKu;        // uv deviation -> slider units, from sm_fc_calibrate
@@ -73,4 +74,22 @@ struct DevelopParams {
     int gmOn;          // Mappatura gamut: 1 = saturation compression into the output gamut before the rendering
     int mcOn;          // Colori misurati: 1 = the camera's measured correction (tools/camera_colour.py)
     float mc[9];       // its white-preserving matrix in XYZ D65, at the Kelvin of the shot
+    // Bracketing (math/Bracket.h), filled by sm_set_bracket: readings of the same clip at other EIs, fused in
+    // scene-linear light by the luminance they read best
+    int bkN;           // readings, 0 = off; ordered from the one kept in the deepest shadows to the brightest lights
+    int bkMid;         // the reading at the node's EI (0 stops)
+    float bkS[SM_BK_MAX];        // exposure of each reading in stops over the node's EI
+    float bkA[SM_BK_MAX - 1];    // transition k (reading k -> k + 1) starts at bkA[k] stops of scene luminance
+    float bkInvW[SM_BK_MAX - 1]; // and spans 1 / bkInvW[k] stops
+    int bkKeyLo;       // Key: alpha = the weight of readings bkKeyLo..bkKeyHi; bkKeyLo < 0 leaves the alpha as it is
+    int bkKeyHi;
+    int bkFc;          // the reading shown in false colour (fcMode 5)
+    // Bracketing, local fusion (math/BracketLocal.h): the readings chosen on each pixel's neighbourhood, as a camera's
+    // HDR merge does. 0 = global. The grid is set per frame by sm_set_bracket_grid.
+    float bkLocal;     // 0..1, how much of the neighbourhood is followed
+    int bkF;           // grid cell: bkF x bkF pixels
+    int bkLw;          // grid size
+    int bkLh;
+    int bkR;           // radius of the box filters, in cells
+    float bkEps;       // edge threshold of the guided filter, stops squared
 };

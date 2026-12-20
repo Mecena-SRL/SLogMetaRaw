@@ -41,6 +41,11 @@ DevelopEffect::DevelopEffect(OfxImageEffectHandle p_Handle)
         m_FcTemperature = fetchBooleanParam("fcTemperature");
         m_FcTint = fetchBooleanParam("fcTint");
         m_FcZones = fetchBooleanParam("fcZones");
+        m_BkReadings = fetchChoiceParam("bracketReadings");
+        m_BkStep = fetchDoubleParam("bracketStep");
+        m_BkView = fetchChoiceParam("bracketView");
+        m_BkKey = fetchChoiceParam("bracketKey");
+        m_BkInfo = fetchStringParam("bracketInfo");
         for (const std::string& name : toneParamNames()) (void)getParam(name);   // all present, or not ready
         m_Tones.bind(*this);
         m_NodeInput = fetchChoiceParam("nodeInput");
@@ -153,13 +158,20 @@ void DevelopEffect::changedParam(const OFX::InstanceChangedArgs& p_Args, const s
         updateEnabledness();
         refreshNodeInfo();
     } else if (p_ParamName == "fcExposure" || p_ParamName == "fcTemperature" || p_ParamName == "fcTint"
-               || p_ParamName == "fcZones") {
+               || p_ParamName == "fcZones" || p_ParamName == "bracketView") {
         if (user) {   // the views measure different things: only one can be on
             OFX::BooleanParam* const toggles[] = { m_FcExposure, m_FcTemperature, m_FcTint, m_FcZones };
-            static const char* const names[] = { "fcExposure", "fcTemperature", "fcTint", "fcZones" };
-            for (int i = 0; i < 4; ++i)
-                if (p_ParamName != names[i] && toggles[i]->getValue()) toggles[i]->setValue(false);
+            for (OFX::BooleanParam* t : toggles)
+                if (p_ParamName != t->getName() && t->getValue()) t->setValue(false);
+            int view = 0;
+            m_BkView->getValue(view);
+            if (p_ParamName != "bracketView" && view != 0) m_BkView->setValue(0);
         }
+        refreshNodeInfo();
+    } else if (p_ParamName == "bracketReadings") {
+        updateEnabledness();
+        refreshNodeInfo();
+    } else if (p_ParamName.compare(0, 7, "bracket") == 0 || (p_ParamName == "exposure" && user)) {
         refreshNodeInfo();
     } else if (p_ParamName == "toneReset") {
         resetTones(*this);
@@ -204,7 +216,8 @@ bool DevelopEffect::isIdentity(const OFX::IsIdentityArguments& p_Args, OFX::Clip
                          && (p.bypass || (p.convert == 0 && std::fabs(p.expo - 1.0f) < 1e-6f
                          && std::fabs(p.ratioL - 1.0f) < 1e-6f && std::fabs(p.ratioM - 1.0f) < 1e-6f
                          && std::fabs(p.ratioS - 1.0f) < 1e-6f
-                         && p.toneOn == 0 && p.colorOn == 0 && p.curve.roofOn == 0 && p.gcOn == 0 && p.gmOn == 0));
+                         && p.toneOn == 0 && p.colorOn == 0 && p.curve.roofOn == 0 && p.gcOn == 0 && p.gmOn == 0
+                         && p.bkN == 0));
     if (neutral) {
         p_IdentityClip = m_SrcClip;
         p_IdentityTime = p_Args.time;
@@ -230,6 +243,8 @@ void DevelopEffect::render(const OFX::RenderArguments& p_Args)
 #endif
     DevelopParams params;
     buildParams(p_Args.time, params);
+    const OfxRectI& sb = src->getBounds();
+    sm_set_bracket_grid(&params, sb.x2 - sb.x1, sb.y2 - sb.y1, params.bkLocal);
     DevelopProcessor processor(*this);
     processor.setDstImg(dst.get());
     processor.setSrcImg(src.get());

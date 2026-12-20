@@ -165,7 +165,7 @@ class GamutSteps(unittest.TestCase):
         """A node saved by 3.1.0 is migrated to the pair its rendering had built in: same picture."""
         self.assertEqual({m: (bool(c), g) for m, (c, g) in D.RECOMMENDED.items()},
                          {0: (False, False), 1: (False, False), 2: (True, True), 3: (True, True), 4: (True, False),
-                          5: (False, False)})
+                          5: (False, False), 6: (False, True)})   # 6 Bracketing (after 3.1.0): mapping alone
 
     def test_saturation_compression_brings_colours_inside_at_the_same_hue(self):
         rnd = random.Random(4)

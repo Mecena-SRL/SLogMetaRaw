@@ -12,6 +12,7 @@
 #include "gen/OpenCLSource.inc"
 #include "opencl/OpenCLApi.h"
 #include "opencl/OpenCLKernels.h"
+#include "bracket_local_case.h"
 
 static float fmaProbe(const SMOpenCL& cl, cl_context ctx, cl_device_id dev, cl_command_queue q)
 {
@@ -126,6 +127,28 @@ int main()
                 }
                 if (op[i + 3] != ip[i + 3]) { printf("ALPHA_MISMATCH\n"); return 1; }
             }
+    }
+    // Bracketing, local fusion: the grid passes and the develop that samples them, cells of 1 and 4 pixels
+    for (int cell : { 0, 4 }) {
+        const DevelopParams p = bracketLocalParams(W, H, cell);
+        if (p.bkLocal <= 0.0f) { printf("LOCAL_OFF\n"); return 1; }
+        for (int i = 0; i < N; ++i) {
+            const float r = rand() / (float)RAND_MAX;
+            ip[i] = (i / 4) % 8 == 7 ? -0.05f + 1.3f * r : 0.1f + 0.7f * r;   // S-Log3 code values, some extreme
+            op[i] = -7.0f;
+        }
+        cl_mem in = cl->CreateBuffer(ctx, SM_CL_MEM_READ_ONLY | SM_CL_MEM_COPY_HOST_PTR, N * sizeof(float), ip.data(), &err);
+        cl_mem out = cl->CreateBuffer(ctx, SM_CL_MEM_READ_WRITE | SM_CL_MEM_COPY_HOST_PTR, N * sizeof(float), op.data(), &err);
+        if (!RunDevelopKernelCL(q, W, H, ROW, p, in, out)) {
+            printf("KERNEL_FAILED %s\n", OpenCLLastError().c_str());
+            return 1;
+        }
+        cl->EnqueueReadBuffer(q, out, 1, 0, N * sizeof(float), op.data(), 0, nullptr, nullptr);
+        cl->ReleaseMemObject(in);
+        cl->ReleaseMemObject(out);
+        const double d = bracketLocalDiff(p, ip.data(), op.data(), W, H, ROW);
+        if (d < 0.0) { printf("LOCAL_MISMATCH\n"); return 1; }
+        worst = fmax(worst, d);
     }
     printf("MAXDIFF %.8f FMA %.10g DEVICE %s\n", worst, fmaProbe(*cl, ctx, dev, q), name);
     return 0;

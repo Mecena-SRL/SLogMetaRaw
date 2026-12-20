@@ -10,6 +10,7 @@
 #include "gen/MetalSource.inc"
 #include "metal/MetalContext.h"
 #include "metal/MetalKernels.h"
+#include "bracket_local_case.h"
 
 static float fmaProbe(id<MTLDevice> device, id<MTLCommandQueue> queue)
 {
@@ -98,6 +99,29 @@ int main()
             }
             if (op[i * 4 + 3] != ip[i * 4 + 3]) { printf("ALPHA_MISMATCH\n"); return 1; }
         }
+    }
+    // Bracketing, local fusion: the grid passes and the develop that samples them, cells of 1 and 4 pixels
+    for (int cell : { 0, 4 }) {
+        const DevelopParams p = bracketLocalParams(W, H, cell);
+        if (p.bkLocal <= 0.0f) { printf("LOCAL_OFF\n"); return 1; }
+        id<MTLBuffer> in = [device newBufferWithLength:N * sizeof(float) options:MTLResourceStorageModeShared];
+        id<MTLBuffer> out = [device newBufferWithLength:N * sizeof(float) options:MTLResourceStorageModeShared];
+        float* ip = (float*)in.contents;
+        for (int i = 0; i < N; ++i) {
+            const float r = rand() / (float)RAND_MAX;
+            ip[i] = (i / 4) % 8 == 7 ? -0.05f + 1.3f * r : 0.1f + 0.7f * r;
+        }
+        if (!RunDevelopKernel((__bridge void*)queue, W, H, W, p, (const float*)(__bridge void*)in,
+                              (float*)(__bridge void*)out)) {
+            printf("KERNEL_FAILED\n");
+            return 1;
+        }
+        id<MTLCommandBuffer> sync = [queue commandBuffer];
+        [sync commit];
+        [sync waitUntilCompleted];
+        const double d = bracketLocalDiff(p, ip, (const float*)out.contents, W, H, W);
+        if (d < 0.0) { printf("LOCAL_MISMATCH\n"); return 1; }
+        worst = fmax(worst, d);
     }
     printf("MAXDIFF %.8f FMA %.10g\n", worst, fmaProbe(device, queue));
     return 0;

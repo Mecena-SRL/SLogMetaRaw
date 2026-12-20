@@ -50,7 +50,7 @@ RGC_REF = (RGC_THR, RGC_LIM, RGC_PWR)
 DISP_THR, DISP_LIM = 0.9, 1.2      # into the display gamut, every channel
 # rendering -> (Compressione gamut, Mappatura gamut) as math/HostOnly.h SM_DRT_GAMUT_COMPRESS / SM_DRT_GAMUT_MAP
 RECOMMENDED = {0: (None, False), 1: (None, False), 2: (RGC_REF, True), 3: (RGC_REF, True), 4: (RGC_REF, False),
-               5: (None, False)}
+               5: (None, False), 6: (None, True)}   # 6 Bracketing: a conversion, gamut mapped
 
 # Tonescale (Siragusano, as in ACES 2.0 and OpenDRT), 100 nit: grey 0.18 -> 0.1, 128 -> 1.0
 TS_G, TS_T1, TS_C, TS_CD, TS_RHIT = 1.15, 0.04, 0.18, 10.013, 128.0

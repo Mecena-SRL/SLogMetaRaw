@@ -335,3 +335,25 @@ Verificato: `tests/opencl_test.cpp` (25 configurazioni di `metal_test.mm` + Colo
 differenza massima 3,3·10⁻⁶, nessuna FMA; suite completa verde. Non verificato: Resolve reale su Windows/Linux in
 modalità OpenCL, GPU vere (driver NVIDIA/AMD/Intel), prestazioni. Aperto: CUDA (modalità di default di Resolve con
 NVIDIA), Creative e Noise in OpenCL, accensione di default dopo la prova in Resolve.
+
+### Bracketing nel Develop (20/12/2026, non rilasciato)
+
+Richiesta di Ivan: una voce *Bracketing* accanto ad ACES, Filmico ecc., con 2, 3 o più letture a EI diversi (ombre,
+medio e incarnato, luci), un false color per lettura, una Key in alpha per un nodo Noise sulle ombre, e la libertà di
+restare dopo la fusione in S-Log3, ACES, DaVinci WG o Rec.709. Vuole un controllo "potente ma semplice" che non rompa
+l'immagine. Decisioni: fusione **puntuale** in luce lineare (guadagno in stop sulla luminanza, uguale sui canali), non
+piramidale: niente aloni, entra in Metal/OpenCL/LUT; zona media protetta (−1…+1,3 stop) a guadagno esattamente 0;
+passaggi smoothstep allargati in automatico per tenere la pendenza ≥ 0,3; uscita = conversione di Nessuno; proposta
+Mappatura gamut = Compressione saturazione. Verificato: modello Python = C++ (160 casi, quattro uscite), pendenza su 300
+pannelli casuali, grigio/incarnato invariati, Key che si sommano a 1, suite dei test del Develop verde; anteprima su
+clip FX6 decodificata con ffmpeg. Non verificato: Resolve (Metal, OpenCL), "Use OFX Alpha" verso un nodo Noise. Aggiunta lo stesso
+giorno, su richiesta di Ivan ("come il bracketing in camera Sony con merge automatico"): **Fusione locale** (0…100,
+default 70), filtro guidato self-guided degli stop su griglia di 270 righe, eps 0,25 stop², raggio 4% dell'altezza,
+portata massima 2 stop dal pixel; CPU, Metal, OpenCL dalla stessa matematica. Verificato: GPU OpenCL (PoCL) = CPU,
+modello Python = C++, niente aloni su un bordo di 10 stop, zone piatte = globale, Key che si sommano a 1. Metal solo in
+CI. Poi, su richiesta di Ivan ("controlli semplici e universali… la fusione sceglila tu, meno opzioni ma spiegate
+bene"), il pannello è ridotto a quattro controlli: **Letture** con il contesto d'uso nel nome, **Scarto** 1…3 stop
+(default 2; con 5 letture le esterne a doppio scarto), **False color** (una scelta al posto di cinque spunte), **Key**.
+Tolti i cursori per lettura, Morbidezza e Fusione locale: la fusione è fissa a locale 70% con i passaggi più stretti
+(`sm_set_bracket_step`); test su ogni impostazione del pannello. Aperto: prova in Resolve; *Generate LUT* di Resolve
+non riproduce la fusione locale.

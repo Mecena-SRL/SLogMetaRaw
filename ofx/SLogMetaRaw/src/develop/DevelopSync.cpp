@@ -3,6 +3,7 @@
 // references typed by hand when there is none.
 #include "DevelopEffect.h"
 
+#include <cmath>
 #include <cstdio>
 
 #include "ofxColour.h"
@@ -254,6 +255,7 @@ void DevelopEffect::refreshNodeInfo()
     if (!info.empty()) setText(m_NodeInfo, info);
     if (!level.empty()) setText(m_LevelInfo, level);
     setText(m_MeasuredInfo, cameraProfileText(m_CamProfile->getValue(), m_ShotTemp->getValue()));
+    setText(m_BkInfo, bracketText());
     composeStatus();
 }
 
@@ -274,6 +276,14 @@ void DevelopEffect::updateEnabledness()
         g->setIsSecret(gc != 2);
     }
     for (const std::string& name : toneParamNames()) getParam(name)->setEnabled(on);
+    // Bracketing: live with its Tone mapping
+    int drt = 0;
+    m_Rendering->getValue(drt);
+    const bool bk = on && drt == kRenderBracketing;
+    m_BkReadings->setEnabled(bk);
+    m_BkStep->setEnabled(bk);
+    m_BkView->setEnabled(bk);
+    m_BkKey->setEnabled(bk);
     refreshToneVisibility(*this, m_Tones, m_TonesMore->getValue());
     OFX::DoubleParam* const refs[] = { m_ShotEI, m_ShotTemp, m_ShotTint };
     for (OFX::DoubleParam* r : refs) {
@@ -286,7 +296,7 @@ void DevelopEffect::proposeGamut()
 {
     int drt = 0;
     m_Rendering->getValue(drt);
-    if (drt < 0 || drt > 5) return;
+    if (drt < 0 || drt > kRenderBracketing) return;
     m_GamutCompress->setValue(SM_DRT_GAMUT_COMPRESS[drt]);
     m_GamutMapping->setValue(SM_DRT_GAMUT_MAP[drt]);
 }
@@ -339,4 +349,29 @@ void DevelopEffect::onReferenceChanged(const std::string& p_Name)
         }
     }
     refreshNodeInfo();
+}
+
+// "Ombre EI 3200 · Medio EI 800 · Luci EI 200": each reading as the EI it stands for, from the node's EI.
+std::string DevelopEffect::bracketText() const
+{
+    int drt = 0;
+    m_Rendering->getValue(drt);
+    if (drt != kRenderBracketing) return "— scegli Tone mapping = Bracketing";
+    DevelopParams p = {};
+    int readings = 2;
+    m_BkReadings->getValue(readings);
+    sm_set_bracket_step(&p, readings, m_BkStep->getValue(), 0, -1);
+    static const char* const roles5[] = { "Ombre profonde", "Ombre", "Medio", "Luci", "Luci estreme" };
+    static const char* const roles3[] = { "Ombre", "Medio", "Luci" };
+    const int mid = readings == 3 ? 2 : readings >= 1 ? 1 : 0;
+    const double ei = m_EI->getValue();
+    std::string out;
+    for (int i = 0; i < p.bkN; ++i) {
+        const int role = readings == 3 ? i : i - mid + 1;   // into roles3, around Medio
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s%s EI %.0f", out.empty() ? "" : " · ",
+                 readings == 3 ? roles5[role] : roles3[role], ei * std::pow(2.0, (double)p.bkS[i]));
+        out += buf;
+    }
+    return out;
 }
