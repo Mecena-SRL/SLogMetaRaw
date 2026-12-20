@@ -18,6 +18,7 @@ come farebbe un tecnico che sceglie un EI diverso per ombre, incarnato e alte lu
 | **Medio** | è l'EI del nodo (*Esposizione*): grigio e incarnato non si muovono |
 | **Luci**, **Luci estreme** | stop sotto l'EI del nodo (−4…0, −6…0; le estreme almeno quanto Luci) |
 | **False color** accanto a ogni lettura | la zona di quella lettura con la scala di *Esposizione* (verde grigio, rosa incarnato, giallo/rosso clip, blu/viola nero), il resto in grigio scuro. Uno solo per volta, come gli altri false color |
+| **Fusione locale** | 0…100, default 70. Come il merge HDR in camera: ogni zona sceglie la lettura guardando i pixel vicini, così i dettagli conservano il loro contrasto. 0 = fusione globale, pixel per pixel |
 | **Morbidezza** | larghezza dei passaggi fra le letture. 0 = il passaggio più stretto che resta naturale |
 | **Key (alpha)** | Ombre, Medio o Luci: il nodo scrive nell'alpha la zona di quella lettura, con i bordi morbidi della fusione. L'immagine non cambia |
 
@@ -40,10 +41,16 @@ del menu e il passaggio dell'alpha di un OFX sono documentati per altri plugin, 
 - **Niente può rompere l'immagine**: ogni passaggio è largo abbastanza perché la curva salga sempre con pendenza
   ≥ 0,3 (`SM_BK_MIN_SLOPE`), qualunque valore abbiano i cursori. Il test lo verifica su 300 pannelli casuali e sui
   valori estremi.
-- Operatore puntuale: niente aloni, niente flicker, funziona in Metal, OpenCL e CPU ed entra nella LUT esportata (la
-  Key no: una LUT non ha alpha).
-- Il prezzo di un operatore puntuale: nei passaggi il contrasto locale scende (fino al 30%). È il limite descritto in
-  [TONE_MAPPING.md](TONE_MAPPING.md); una fusione spaziale vera (piramidi, contrasto locale) sarebbe un passo successivo.
+- **Fusione globale** (Fusione locale = 0): operatore puntuale, entra nella LUT esportata. Nei passaggi il contrasto
+  locale scende fino al 30%: è il limite descritto in [TONE_MAPPING.md](TONE_MAPPING.md).
+- **Fusione locale** (`math/BracketLocal.h`, modello `tests/model/bracket_local.py`): come il merge HDR di una camera,
+  ogni pixel legge le letture dalla luminanza del suo intorno. L'intorno è un filtro guidato sugli stop (He et al.
+  2013), calcolato su una griglia alta 270 celle qualunque sia il formato (proxy e render uguali) e riportato a piena
+  risoluzione guidato dal pixel stesso (fast guided filter). I bordi più forti di mezzo stop fanno da confine: niente
+  aloni attorno a finestre e lampade. L'intorno non si allontana mai più di 2 stop dal pixel, e grigio, incarnato,
+  zone piatte restano come nella fusione globale. Gira uguale su CPU, Metal e OpenCL (test GPU = CPU).
+- La LUT esportata usa sempre la fusione globale (una LUT non vede i vicini), e non contiene la Key (non ha alpha).
+  Anche *Generate LUT* di Resolve sul nodo non può riprodurre la fusione locale.
 
 ## Verso Rec.709
 

@@ -133,6 +133,9 @@ bool DevelopEffect::buildParams(double p_Time, DevelopParams& p, std::string* p_
         double stops[4];
         for (int i = 0; i < 4; ++i) stops[i] = m_BkStops[i]->getValueAtTime(p_Time);
         sm_set_bracket(&p, readings, stops, m_BkSoft->getValueAtTime(p_Time) / 100.0, key, p.fcMode ? -1 : fcRole);
+        // the amount asked: render() sets the grid for the frame (sm_set_bracket_grid); without one (the LUT, the
+        // panel) the fusion reads each pixel alone, which is the global fusion exactly
+        p.bkLocal = (float)sm_clamp(m_BkLocal->getValueAtTime(p_Time) / 100.0, 0.0, 1.0);
     }
     if (p_NodeInfo && p.fcMode != 0) {
         static const char* const roles[] = { "ombre profonde", "ombre", "medio", "luci", "luci estreme" };

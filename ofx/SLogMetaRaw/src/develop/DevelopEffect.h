@@ -90,6 +90,7 @@ private:
     OFX::BooleanParam* m_BkFc[5] = {};
     OFX::DoubleParam* m_BkSoft = nullptr;
     OFX::ChoiceParam* m_BkKey = nullptr;
+    OFX::DoubleParam* m_BkLocal = nullptr;   // Fusione locale, 0..100
     OFX::StringParam* m_BkInfo = nullptr;
     OFX::ChoiceParam* m_NodeInput = nullptr;   // before 2.5: space and gamma in one list, read once by migrateSettings
     OFX::ChoiceParam* m_InputSpace = nullptr;

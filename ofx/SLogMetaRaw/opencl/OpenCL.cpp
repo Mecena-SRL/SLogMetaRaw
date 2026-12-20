@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 #include <map>
 #include <mutex>
 #include <utility>
@@ -74,6 +75,7 @@ const SMOpenCL* load()
 // be reused by another context while the cache holds kernels made for it.
 struct Built {
     cl_kernel develop = nullptr;
+    cl_kernel local = nullptr, down = nullptr, box = nullptr, coef = nullptr;   // Bracketing, local fusion
     bool failed = false;
 };
 std::map<std::pair<cl_context, cl_device_id>, Built> g_Programs;
@@ -108,9 +110,15 @@ const Built* program(const SMOpenCL& cl, cl_context p_Ctx, cl_device_id p_Dev)
         cl.ReleaseProgram(prog);
         return nullptr;
     }
-    b.develop = cl.CreateKernel(prog, "SLogMetaRawDevelop", &err);
-    cl.ReleaseProgram(prog);   // the kernel keeps the program alive
-    if (!b.develop || err != SM_CL_SUCCESS) {
+    cl_int e[5] = {};
+    b.develop = cl.CreateKernel(prog, "SLogMetaRawDevelop", &e[0]);
+    b.local = cl.CreateKernel(prog, "SLogMetaRawDevelopLocal", &e[1]);
+    b.down = cl.CreateKernel(prog, "SLogMetaRawBkDown", &e[2]);
+    b.box = cl.CreateKernel(prog, "SLogMetaRawBkBox", &e[3]);
+    b.coef = cl.CreateKernel(prog, "SLogMetaRawBkCoef", &e[4]);
+    cl.ReleaseProgram(prog);   // the kernels keep the program alive
+    for (cl_int x : e) err |= x;
+    if (!b.develop || !b.local || !b.down || !b.box || !b.coef || err != SM_CL_SUCCESS) {
         g_LastError = "clCreateKernel " + std::to_string(err);
         return nullptr;
     }
@@ -166,20 +174,50 @@ bool RunDevelopKernelCL(void* p_CmdQ, int p_Width, int p_Height, int p_RowPixels
         return false;
     }
     cl_mem in = (cl_mem)p_Input, out = (cl_mem)p_Output;
-    cl_kernel k = b->develop;
-    err = cl->SetKernelArg(k, 0, sizeof(int), &p_Width);
-    err |= cl->SetKernelArg(k, 1, sizeof(int), &p_Height);
-    err |= cl->SetKernelArg(k, 2, sizeof(int), &p_RowPixels);
-    err |= cl->SetKernelArg(k, 3, sizeof(cl_mem), &params);
-    err |= cl->SetKernelArg(k, 4, sizeof(cl_mem), &in);
-    err |= cl->SetKernelArg(k, 5, sizeof(cl_mem), &out);
-    if (err == SM_CL_SUCCESS) {
-        const size_t global[2] = { (size_t)p_Width, (size_t)p_Height };
-        err = cl->EnqueueNDRangeKernel(queue, k, 2, nullptr, global, nullptr, 0, nullptr, nullptr);
+    // Bracketing with local fusion: the grid passes of math/BracketLocal.h first, on the same in-order queue
+    const bool local = p_Params.bkLocal > 0.0f && p_Params.bkLw >= 2 && p_Params.bkLh >= 2;
+    cl_mem plane = nullptr, tmp = nullptr;
+    auto run = [&](cl_kernel k, int dims, size_t gx, size_t gy) {
+        if (err != SM_CL_SUCCESS) return;
+        const size_t global[2] = { gx, gy };
+        err = cl->EnqueueNDRangeKernel(queue, k, dims, nullptr, global, nullptr, 0, nullptr, nullptr);
         if (err != SM_CL_SUCCESS) g_LastError = "clEnqueueNDRangeKernel " + std::to_string(err);
-    } else {
-        g_LastError = "clSetKernelArg";
+    };
+    auto args = [&](cl_kernel k, std::initializer_list<std::pair<size_t, const void*>> list) {
+        cl_uint i = 0;
+        for (const auto& a : list) err |= cl->SetKernelArg(k, i++, a.first, a.second);
+        if (err != SM_CL_SUCCESS) g_LastError = "clSetKernelArg";
+    };
+    if (local) {
+        const size_t lw = (size_t)p_Params.bkLw, lh = (size_t)p_Params.bkLh, bytes = lw * lh * 2 * sizeof(float);
+        plane = cl->CreateBuffer(ctx, SM_CL_MEM_READ_WRITE, bytes, nullptr, &err);
+        if (err == SM_CL_SUCCESS) tmp = cl->CreateBuffer(ctx, SM_CL_MEM_READ_WRITE, bytes, nullptr, &err);
+        if (err != SM_CL_SUCCESS) g_LastError = "clCreateBuffer " + std::to_string(err);
+        args(b->down, { { sizeof(int), &p_Width }, { sizeof(int), &p_Height }, { sizeof(int), &p_RowPixels },
+                        { sizeof(cl_mem), &params }, { sizeof(cl_mem), &in }, { sizeof(cl_mem), &plane } });
+        run(b->down, 2, lw, lh);
+        for (int pass = 0; pass < 2; ++pass) {
+            for (int horiz = 1; horiz >= 0; --horiz) {
+                cl_mem* from = horiz ? &plane : &tmp;
+                cl_mem* to = horiz ? &tmp : &plane;
+                args(b->box, { { sizeof(cl_mem), &params }, { sizeof(cl_mem), from }, { sizeof(cl_mem), to },
+                               { sizeof(int), &horiz } });
+                run(b->box, 2, lw, lh);   // enqueued with its arguments copied: the next SetKernelArg is safe
+            }
+            if (pass == 0) {
+                args(b->coef, { { sizeof(cl_mem), &params }, { sizeof(cl_mem), &plane } });
+                run(b->coef, 1, lw * lh, 1);
+            }
+        }
     }
+    cl_kernel k = local ? b->local : b->develop;
+    args(k, { { sizeof(int), &p_Width }, { sizeof(int), &p_Height }, { sizeof(int), &p_RowPixels },
+              { sizeof(cl_mem), &params }, { sizeof(cl_mem), &in }, { sizeof(cl_mem), &out } });
+    if (local) err |= cl->SetKernelArg(k, 6, sizeof(cl_mem), &plane);
+    run(k, 2, (size_t)p_Width, (size_t)p_Height);
+    // released at once: OpenCL frees them when the enqueued kernels are done with them
+    if (plane) cl->ReleaseMemObject(plane);
+    if (tmp) cl->ReleaseMemObject(tmp);
     cl->ReleaseMemObject(params);
     return err == SM_CL_SUCCESS;
 }

@@ -28,7 +28,16 @@ SM_FN SMf3 sm_develop_scene(SMf3 lin, SM_CREF(DevelopParams) p) {
     return smf3(xyz.x * p.norm, xyz.y * p.norm, xyz.z * p.norm);
 }
 
-SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
+// The stops the Bracketing reads at this pixel: its own, or with local fusion its neighbourhood's, the guided
+// filter's model a * ev + b sampled here (math/BracketLocal.h), kept within SM_BK_REACH stops and blended by bkLocal.
+SM_FN float sm_bk_read_ev(SMf3 xyz, float la, float lb, SM_CREF(DevelopParams) p) {
+    float ev = sm_bk_ev(xyz);
+    if (p.bkLocal <= 0.0f) return ev;
+    return ev + p.bkLocal * sm_clamp(la * ev + lb - ev, -SM_BK_REACH, SM_BK_REACH);
+}
+
+// la, lb: the local model at this pixel (sm_bkl_sample); unused when the fusion is global.
+SM_FN SMf3 sm_develop_at(SMf3 in, float la, float lb, SM_CREF(DevelopParams) p) {
     if (p.bypass != 0 && p.levelFix == 0) return in;
     SMf3 lin = sm_develop_linear(in, p);
     if (p.bypass != 0)   // data level only: the develop is off for this clip
@@ -37,9 +46,9 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
     lin = smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo);
     SMf3 xyz = sm_develop_scene(lin, p);
 
-    if (p.fcMode == 5) return sm_fc_emit(sm_fc_bracket(xyz, sm_fc_headroom(lin, p), p), p);
+    if (p.fcMode == 5) return sm_fc_emit(sm_fc_bracket(xyz, sm_bk_read_ev(xyz, la, lb, p), sm_fc_headroom(lin, p), p), p);
     if (p.fcMode != 0) return sm_fc_emit(sm_false_color(xyz, sm_fc_headroom(lin, p), p), p);
-    if (p.bkN != 0) xyz = sm_bracket(xyz, p);   // Bracketing: fused in scene light, before the tones and the output
+    if (p.bkN != 0) xyz = sm_bracket(xyz, sm_bk_read_ev(xyz, la, lb, p), p);   // Bracketing: fused in scene light, before the tones and the output
     if (p.toneOn != 0 || p.colorOn != 0 || p.curve.roofOn != 0) xyz = sm_tone5(xyz, p);
 
     if (p.gcOn != 0) xyz = sm_gamut_compress(xyz, p);
@@ -57,9 +66,15 @@ SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) {
     return smf3(sm_encode(o.x, gamma), sm_encode(o.y, gamma), sm_encode(o.z, gamma));
 }
 
+SM_FN SMf3 sm_develop(SMf3 in, SM_CREF(DevelopParams) p) { return sm_develop_at(in, 1.0f, 0.0f, p); }
+
 // The alpha the node writes: the input's, or the Bracketing Key.
-SM_FN float sm_develop_alpha(SMf3 in, float a, SM_CREF(DevelopParams) p) {
+SM_FN float sm_develop_alpha_at(SMf3 in, float a, float la, float lb, SM_CREF(DevelopParams) p) {
     if (p.bypass != 0 || p.bkN == 0 || p.bkKeyLo < 0) return a;
     SMf3 lin = sm_develop_linear(in, p);
-    return sm_bk_alpha(sm_develop_scene(smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo), p), a, p);
+    SMf3 xyz = sm_develop_scene(smf3(lin.x * p.expo, lin.y * p.expo, lin.z * p.expo), p);
+    return sm_bk_alpha(sm_bk_read_ev(xyz, la, lb, p), a, p);
+}
+SM_FN float sm_develop_alpha(SMf3 in, float a, SM_CREF(DevelopParams) p) {
+    return sm_develop_alpha_at(in, a, 1.0f, 0.0f, p);
 }

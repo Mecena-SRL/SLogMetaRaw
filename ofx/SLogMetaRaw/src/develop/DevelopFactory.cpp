@@ -69,6 +69,11 @@ static void defineBracketing(ImageEffectDescriptor& d, PageParamDescriptor* page
         if (r.name) defineSlider(d, page, r.name, r.label, r.def, r.lo, r.hi, r.lo, r.hi, 0.1, r.hint, g);
         defineToggle(d, page, r.fc, r.name ? "False color" : "False color medio", "fc_exposure.png", fcHint, g);
     }
+    defineSlider(d, page, "bracketLocal", "Fusione locale", 70, 0, 100, 0, 100, 1,
+                 "Come il merge HDR in camera: ogni zona sceglie la lettura guardando i pixel vicini, non solo se "
+                 "stessa, cosi i dettagli conservano il loro contrasto e l'immagine non si appiattisce. I bordi netti "
+                 "(una finestra, una lampada) fanno da confine: niente aloni. 0 = fusione globale, pixel per pixel. "
+                 "La LUT esportata usa sempre la fusione globale", g);
     defineSlider(d, page, "bracketSoftness", "Morbidezza", 0, 0, 100, 0, 100, 1,
                  "Quanto sono larghi i passaggi fra una lettura e l'altra. 0 = il passaggio piu stretto che resta "
                  "naturale: il contrasto non scende mai sotto il 30%, l'immagine non si inverte e non si appiattisce, "

@@ -346,5 +346,10 @@ piramidale: niente aloni, entra in Metal/OpenCL/LUT; zona media protetta (−1�
 passaggi smoothstep allargati in automatico per tenere la pendenza ≥ 0,3; uscita = conversione di Nessuno; proposta
 Mappatura gamut = Compressione saturazione. Verificato: modello Python = C++ (160 casi, quattro uscite), pendenza su 300
 pannelli casuali, grigio/incarnato invariati, Key che si sommano a 1, suite dei test del Develop verde; anteprima su
-clip FX6 decodificata con ffmpeg. Non verificato: Resolve (Metal, OpenCL), "Use OFX Alpha" verso un nodo Noise. Aperto:
-fusione spaziale con contrasto locale se il puntuale risulta piatto; preset per Rec.709 (Luci più basse + Soft Clip).
+clip FX6 decodificata con ffmpeg. Non verificato: Resolve (Metal, OpenCL), "Use OFX Alpha" verso un nodo Noise. Aggiunta lo stesso
+giorno, su richiesta di Ivan ("come il bracketing in camera Sony con merge automatico"): **Fusione locale** (0…100,
+default 70), filtro guidato self-guided degli stop su griglia di 270 righe, eps 0,25 stop², raggio 4% dell'altezza,
+portata massima 2 stop dal pixel; CPU, Metal, OpenCL dalla stessa matematica. Verificato: GPU OpenCL (PoCL) = CPU,
+modello Python = C++, niente aloni su un bordo di 10 stop, zone piatte = globale, Key che si sommano a 1. Metal solo in
+CI. Aperto: prova in Resolve; preset per Rec.709 (Luci più basse + Soft Clip); *Generate LUT* di Resolve non riproduce
+la fusione locale.

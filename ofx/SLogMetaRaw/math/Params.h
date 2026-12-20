@@ -84,4 +84,12 @@ struct DevelopParams {
     int bkKeyLo;       // Key: alpha = the weight of readings bkKeyLo..bkKeyHi; bkKeyLo < 0 leaves the alpha as it is
     int bkKeyHi;
     int bkFc;          // the reading shown in false colour (fcMode 5)
+    // Bracketing, local fusion (math/BracketLocal.h): the readings chosen on each pixel's neighbourhood, as a camera's
+    // HDR merge does. 0 = global. The grid is set per frame by sm_set_bracket_grid.
+    float bkLocal;     // 0..1, how much of the neighbourhood is followed
+    int bkF;           // grid cell: bkF x bkF pixels
+    int bkLw;          // grid size
+    int bkLh;
+    int bkR;           // radius of the box filters, in cells
+    float bkEps;       // edge threshold of the guided filter, stops squared
 };

@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 import develop_model as dm  # noqa: E402
 from model import bracket as B  # noqa: E402
+from model import bracket_local as BL  # noqa: E402
 from plugin_build import test_bin  # noqa: E402
 
 SLOG3, SGAMUT3_CINE, LINEAR, REC709 = 9, 8, 1, 1
@@ -130,6 +131,95 @@ class BracketCpp(unittest.TestCase):
     def test_without_a_key_the_alpha_passes_through(self):
         got = self.run_cases(['0.4 0.4 0.4 0.25 %d %d %d %d 2 4 2 -2 -4 0 0 -1' % (SGAMUT3_CINE, SLOG3, REC709, 5)])
         self.assertEqual(got[0][3], 0.25)
+
+
+
+def slog3(stops):
+    """S-Log3 code value of a grey `stops` over 18%."""
+    return dm.encode1(0.18 * 2.0 ** stops, SLOG3)
+
+
+class BracketLocal(unittest.TestCase):
+    """The local fusion, on frames run through the CPU path of the plugin (--bracket-local)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.exe = test_bin('ofx_math_test')
+        if not cls.exe:
+            raise unittest.SkipTest('binari di test non compilabili qui')
+
+    def frame(self, stops, amount, cell=0, readings=2, key=0, soft=0.0):
+        """stops[y][x] of a grey frame -> output stops (luminance) and alpha per pixel."""
+        h, w = len(stops), len(stops[0])
+        lines = ['%d %d %r %d %d 4 2 -2 -4 %r %d' % (w, h, amount, cell, readings, soft, key)]
+        for row in stops:
+            for e in row:
+                c = slog3(e)
+                lines.append('%r %r %r 0.5' % (c, c, c))
+        out = subprocess.run([self.exe, '--bracket-local'], input='\n'.join(lines) + '\n', capture_output=True,
+                             text=True, check=True).stdout.split('\n')
+        vals = [[float(v) for v in line.split()] for line in out if line.strip()]
+        lum = [[math.log2(max(sum(vals[y * w + x][:3]) / 3.0, 1e-12) / 0.18) for x in range(w)] for y in range(h)]
+        alpha = [[vals[y * w + x][3] for x in range(w)] for y in range(h)]
+        return lum, alpha
+
+    def test_at_zero_it_is_the_global_fusion(self):
+        rnd = random.Random(4)
+        stops = [[rnd.uniform(-9, 6) for _ in range(24)] for _ in range(12)]
+        got, _ = self.frame(stops, 0.0)
+        b = B.setup(2)
+        for row, out in zip(stops, got):
+            for e, o in zip(row, out):
+                self.assertAlmostEqual(o, e + B.gain(e, b), delta=2e-4)
+
+    def test_the_render_matches_the_model(self):
+        rnd = random.Random(6)
+        for cell in (0, 3):
+            stops = [[rnd.uniform(-9, 6) if rnd.random() < 0.3 else -4 + 0.3 * x for x in range(30)]
+                     for _ in range(14)]
+            got, _ = self.frame(stops, 0.8, cell=cell)
+            want = BL.fuse_frame(stops, 30, 14, 0.8, B.setup(2), cell=cell)
+            for y in range(14):
+                for x in range(30):
+                    self.assertAlmostEqual(got[y][x], want[y][x], delta=2e-3, msg=(cell, x, y))
+
+    def test_a_flat_area_gets_its_reading(self):
+        """Far from any edge the local fusion reads the area, which is the pixel: same as the global one."""
+        got, _ = self.frame([[-7.0] * 40 for _ in range(20)], 1.0)
+        b = B.setup(2)
+        for row in got:
+            for o in row:
+                self.assertAlmostEqual(o, -7.0 + B.gain(-7.0, b), delta=1e-3)
+
+    def test_texture_in_the_shadows_keeps_more_contrast(self):
+        """A fine pattern in the transition of the shadows: the global fusion compresses it, the local keeps it."""
+        stops = [[-4.0 + (0.2 if (x + y) % 2 else -0.2) for x in range(40)] for y in range(20)]
+        glob, _ = self.frame(stops, 0.0)
+        loc, _ = self.frame(stops, 1.0)
+        spread = lambda img: abs(img[10][20] - img[10][21])   # noqa: E731
+        self.assertGreater(spread(loc), spread(glob) + 0.1)
+        self.assertAlmostEqual(spread(loc), 0.4, delta=0.06)   # nearly the scene's own step
+
+    def test_no_halo_across_a_strong_edge(self):
+        """A dark room next to a bright window: a few cells from the edge both sides read as the global fusion."""
+        stops = [[-6.0 if x < 30 else 4.0 for x in range(60)] for _ in range(30)]
+        glob, _ = self.frame(stops, 0.0)
+        loc, _ = self.frame(stops, 1.0)
+        for x in list(range(0, 24)) + list(range(36, 60)):
+            self.assertAlmostEqual(loc[15][x], glob[15][x], delta=0.05, msg=x)
+        for x in range(60):   # and never more than the reach from it, even at the edge
+            self.assertLessEqual(abs(loc[15][x] - glob[15][x]), 2.0 + 1e-6, x)
+
+    def test_the_keys_still_share_every_pixel(self):
+        rnd = random.Random(8)
+        stops = [[rnd.uniform(-9, 6) for _ in range(20)] for _ in range(10)]
+        total = None
+        for key in (1, 2, 3):
+            _, a = self.frame(stops, 0.7, key=key)
+            total = a if total is None else [[t + v for t, v in zip(tr, ar)] for tr, ar in zip(total, a)]
+        for row in total:
+            for v in row:
+                self.assertAlmostEqual(v, 1.0, delta=1e-5)
 
 
 if __name__ == '__main__':

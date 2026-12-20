@@ -15,6 +15,7 @@
 #define SM_BK_MID_LO -1.0f
 #define SM_BK_MID_HI 1.3f
 #define SM_BK_MIN_SLOPE 0.3f
+#define SM_BK_REACH 2.0f     // local fusion: the neighbourhood is never read further than this from the pixel
 
 // stops of scene luminance over 18% grey, as the exposure false colour reads them
 SM_FN float sm_bk_ev(SMf3 xyz) { return SM_LOG2((xyz.y > 1e-9f ? xyz.y : 1e-9f) / 0.18f); }
@@ -42,24 +43,25 @@ SM_FN float sm_bk_weight(float ev, int lo, int hi, SM_CREF(DevelopParams) p) {
     return below - above;
 }
 
-SM_FN SMf3 sm_bracket(SMf3 xyz, SM_CREF(DevelopParams) p) {
-    float k = SM_EXP2(sm_bk_gain(sm_bk_ev(xyz), p));
+// ev: the stops the fusion reads, the pixel's own (sm_bk_ev) or its neighbourhood's (local fusion)
+SM_FN SMf3 sm_bracket(SMf3 xyz, float ev, SM_CREF(DevelopParams) p) {
+    float k = SM_EXP2(sm_bk_gain(ev, p));
     return smf3(xyz.x * k, xyz.y * k, xyz.z * k);
 }
 
 // Key: the alpha the node writes, the weight of the keyed readings (a soft mask of their zone) or the input's
-SM_FN float sm_bk_alpha(SMf3 xyz, float a, SM_CREF(DevelopParams) p) {
+SM_FN float sm_bk_alpha(float ev, float a, SM_CREF(DevelopParams) p) {
     if (p.bkN == 0 || p.bkKeyLo < 0) return a;
     if (p.bkKeyHi < p.bkKeyLo) return 0.0f;
-    return sm_bk_weight(sm_bk_ev(xyz), p.bkKeyLo, p.bkKeyHi, p);
+    return sm_bk_weight(ev, p.bkKeyLo, p.bkKeyHi, p);
 }
 
 // fcMode 5: reading bkFc through the exposure false colour where it is the one used, the rest dimmed grey.
-// head: sm_fc_headroom at the node's EI.
-SM_FN SMf3 sm_fc_bracket(SMf3 xyz, float head, SM_CREF(DevelopParams) p) {
+// read: the stops the fusion reads (sm_bracket); head: sm_fc_headroom at the node's EI.
+SM_FN SMf3 sm_fc_bracket(SMf3 xyz, float read, float head, SM_CREF(DevelopParams) p) {
     float ev = sm_bk_ev(xyz), s = p.bkS[p.bkFc];
     SMf3 c = sm_fc_exposure(ev + s, head - s);
-    float w = sm_bk_weight(ev, p.bkFc, p.bkFc, p);
+    float w = sm_bk_weight(read, p.bkFc, p.bkFc, p);
     float mono = 0.5f * sm_clamp((ev + s + 6.0f) / 11.5f, 0.06f, 0.92f) * (1.0f - w);
     return smf3(c.x * w + mono, c.y * w + mono, c.z * w + mono);
 }

@@ -7,7 +7,9 @@
   con *Nessuno (CST)*: S-Log3, ACES, DaVinci WG / Intermediate, Rec.709. Grigio e incarnato restano sull'EI del nodo;
   ogni lettura ha il suo false color; *Key (alpha)* manda nell'alpha la zona di Ombre, Medio o Luci, per esempio verso
   un nodo Noise che pulisce solo le ombre. Nessun cursore può invertire o appiattire l'immagine (pendenza sempre
-  ≥ 0,3). Gli altri tone mapping, Rec.709 compreso, non cambiano. Verificato contro il modello e su una clip FX6 fuori
+  ≥ 0,3). *Fusione locale* (default 70) fa come il merge HDR in camera: ogni zona sceglie la lettura guardando i pixel
+  vicini, con un filtro guidato che segue i bordi (niente aloni), così i dettagli non si appiattiscono; a 0 la fusione è
+  pixel per pixel ed entra nella LUT. Gli altri tone mapping, Rec.709 compreso, non cambiano. Verificato contro il modello e su una clip FX6 fuori
   da Resolve; non ancora provato in Resolve (Metal, Use OFX Alpha). Dettagli: `docs/BRACKETING.md`.
 - **GPU su Windows e Linux (OpenCL, sperimentale)**: il nodo Develop ha ora un kernel OpenCL 1.2, per schede NVIDIA, AMD
   e Intel, compilato a runtime dalla stessa matematica della CPU e di Metal. Si accende con la variabile d'ambiente

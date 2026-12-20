@@ -49,6 +49,7 @@ DevelopEffect::DevelopEffect(OfxImageEffectHandle p_Handle)
         for (int i = 0; i < 5; ++i) m_BkFc[i] = fetchBooleanParam(kBracketFc[i]);
         m_BkSoft = fetchDoubleParam("bracketSoftness");
         m_BkKey = fetchChoiceParam("bracketKey");
+        m_BkLocal = fetchDoubleParam("bracketLocal");
         m_BkInfo = fetchStringParam("bracketInfo");
         for (const std::string& name : toneParamNames()) (void)getParam(name);   // all present, or not ready
         m_Tones.bind(*this);
@@ -170,7 +171,7 @@ void DevelopEffect::changedParam(const OFX::InstanceChangedArgs& p_Args, const s
                 if (p_ParamName != t->getName() && t->getValue()) t->setValue(false);
         }
         refreshNodeInfo();
-    } else if (p_ParamName == "bracketReadings") {
+    } else if (p_ParamName == "bracketReadings" || p_ParamName == "bracketLocal") {
         updateEnabledness();
         refreshNodeInfo();
     } else if (p_ParamName.compare(0, 7, "bracket") == 0 || (p_ParamName == "exposure" && user)) {
@@ -245,6 +246,8 @@ void DevelopEffect::render(const OFX::RenderArguments& p_Args)
 #endif
     DevelopParams params;
     buildParams(p_Args.time, params);
+    const OfxRectI& sb = src->getBounds();
+    sm_set_bracket_grid(&params, sb.x2 - sb.x1, sb.y2 - sb.y1, params.bkLocal);
     DevelopProcessor processor(*this);
     processor.setDstImg(dst.get());
     processor.setSrcImg(src.get());

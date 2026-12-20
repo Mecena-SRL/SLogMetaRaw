@@ -8,6 +8,7 @@
 //   --curve lo hi n: expo TONE -> n + 1 lines "e d hl hw" of sm_t5_curve at e = lo..hi (float32), then "end"
 //   --bracket:   r g b a nodeSpace nodeGamma outSpace outGamma readings deep shadows lights extreme soft key fc
 //                -> the developed pixel and its alpha, with Bracketing
+//   --bracket-local: a frame through the local fusion (see below)
 //   --fma a b c: a*b+c, exactly 0 for the probe values only without contraction
 // TONE = contrast highlights shadows whites blacks vibrance saturation zonePivot zoneExp[4] zoneSat[4]
 //        zoneRange[4] zoneFalloff[4] softClip softClipLevel softClipColor   (27 values)
@@ -122,6 +123,39 @@ int main(int argc, char** argv)
             sm_set_measured(&p, m, count, kelvin);
             for (int k = 0; k < 9; ++k) printf("%.9g%c", p.mc[k], k == 8 ? '\n' : ' ');
         }
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--bracket-local")) {
+        // "w h amount cell readings deep shadows lights extreme soft key", then w*h lines "r g b a" (S-Log3 /
+        // S-Gamut3.Cine, row by row from y = 0): the frame through the local fusion on the CPU, out in linear
+        // S-Gamut3.Cine -> w*h lines "r g b alpha". cell 0 = the grid sm_set_bracket_grid picks.
+        int w, h, cell, readings, key;
+        double amount, st[4], soft;
+        if (scanf("%d %d %lf %d %d %lf %lf %lf %lf %lf %d", &w, &h, &amount, &cell, &readings, st, st + 1, st + 2,
+                  st + 3, &soft, &key) != 11 || w < 1 || h < 1)
+            return 1;
+        std::vector<float> img((size_t)w * h * 4);
+        for (float& v : img)
+            if (scanf("%f", &v) != 1) return 1;
+        DevelopParams p = {};
+        p.nodeSpace = p.outSpace = 8; p.nodeGamma = 9; p.outGamma = 1; p.convert = 1;
+        p.expo = 1.0f;
+        sm_set_white_balance(&p, 5600.0, 0.0, 5600.0, 0.0);
+        sm_set_bracket(&p, readings, st, soft, key, -1);
+        sm_set_bracket_grid(&p, w, h, amount);
+        if (cell > 0 && p.bkLocal > 0.0f) {
+            p.bkF = cell; p.bkLw = (w + cell - 1) / cell; p.bkLh = (h + cell - 1) / cell;
+        }
+        std::vector<float> plane(p.bkLocal > 0.0f ? (size_t)p.bkLw * p.bkLh * 2 : 0), tmp(plane.size());
+        if (!plane.empty()) sm_bkl_planes(img.data(), w, h, w, &p, plane.data(), tmp.data());
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const float* px = &img[((size_t)y * w + x) * 4];
+                const SMf3 in = smf3(px[0], px[1], px[2]);
+                const SMf3 ab = plane.empty() ? smf3(1.0f, 0.0f, 0.0f) : sm_bkl_sample(x, y, plane.data(), p);
+                const SMf3 o = sm_develop_at(in, ab.x, ab.y, p);
+                printf("%.9g %.9g %.9g %.9g\n", o.x, o.y, o.z, sm_develop_alpha_at(in, px[3], ab.x, ab.y, p));
+            }
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--bracket")) {

@@ -290,6 +290,7 @@ void DevelopEffect::updateEnabledness()
     }
     m_BkReadings->setEnabled(bk);
     m_BkSoft->setEnabled(bk);
+    m_BkLocal->setEnabled(bk);
     m_BkKey->setEnabled(bk);
     refreshToneVisibility(*this, m_Tones, m_TonesMore->getValue());
     OFX::DoubleParam* const refs[] = { m_ShotEI, m_ShotTemp, m_ShotTint };
