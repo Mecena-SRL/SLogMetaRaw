@@ -202,7 +202,9 @@ class SyntheticMp4(Synthetic):
             began = time.monotonic()
             r = read_clip(self.mp4, max_samples=24, deadline=began + 0.3)
             elapsed = time.monotonic() - began
-        self.assertLess(elapsed, 0.45)
+        # deadline + the sample in flight + the last one = 0.4 s, plus the sleeps' overshoot (macOS runners: 54 ms
+        # on 2026-12-20); 24 samples without a deadline would take 1.2 s
+        self.assertLess(elapsed, 0.6)
         self.assertTrue(r['sampling']['partial'])
         self.assertLess(r['sampling']['read'], r['sampling']['planned'])
         wb = r['changes']['white_balance_k']
