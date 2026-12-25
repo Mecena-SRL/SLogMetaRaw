@@ -29,6 +29,9 @@ ui.py ──> i18n.py
    │                     └──> resolve_io.py ──> datalevel.py
    └────> update.py ──> paths.py
 
+fcp_io.py             (CLI Final Cut Pro, beta: FCPXML con metadata ed effetto) ──> resolve_io.py, extract.py
+fcp_catalog.py        (indice delle clip delle librerie di Final Cut) ──> camera.py, resolve_io.py, extract.py
+
 connect.py            (standalone: apre/attiva Resolve e scrive una clip via scripting server)
 resolve_script/SLogMetaRaw.py   (entry point GUI eseguito dentro Resolve, usa ui.py;
                                   duplica la logica di paths.py perché gira prima che il
@@ -187,3 +190,16 @@ dalla 2.4.0: cambiano i pannelli Develop e Detail; prima, alla 2.4.0:
 cambiano il pannello Develop e `math/HostOnly.h`, che ora risolve Temperatura e Tint da un colore); aggiunto
 `tools/atlas/`. La freschezza di questa mappa (versione e moduli citati) è controllata
 dall'Atlante, vista Manutenzione._
+
+## Final Cut Pro — `fcp/` (beta, non rilasciata)
+
+```
+Sources/Plugin/DevelopEffect.swift ──> DevelopHost.mm ──> DevelopBuild.h ──> ofx/SLogMetaRaw/gen/DevelopMath.h
+        │                                                     └──> DevelopControls.h
+        ├──> MetadataCatalog.swift  (legge l'indice scritto da slogmetaraw/fcp_catalog.py)
+        └──> MetalDeviceCache.swift, Develop.metal ──> gen/DevelopMath.h
+make_xcodeproj.py, make_motion_template.py, install.sh   (build e installazione, solo macOS con FxPlug SDK)
+```
+
+`tests/test_fcp_host.py` compila `DevelopBuild.h` e confronta i menu Swift con `src/common/ColourSpaces.cpp`: una voce
+nuova nel nodo di Resolve va aggiunta anche qui.

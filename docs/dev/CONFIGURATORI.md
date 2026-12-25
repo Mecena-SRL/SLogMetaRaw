@@ -357,3 +357,12 @@ bene"), il pannello è ridotto a quattro controlli: **Letture** con il contesto 
 Tolti i cursori per lettura, Morbidezza e Fusione locale: la fusione è fissa a locale 70% con i passaggi più stretti
 (`sm_set_bracket_step`); test su ogni impostazione del pannello. Aperto: prova in Resolve; *Generate LUT* di Resolve
 non riproduce la fusione locale.
+
+### Final Cut Pro (beta) riportata su `main` (25/12/2026, non rilasciata)
+
+La PR #100 era ferma dal 23/11 e nel frattempo `sm_display_encoding` aveva cambiato firma: unita così com'era, la beta non
+avrebbe compilato, e nessun test lo diceva. Decisioni: il passaggio pannello → `DevelopParams` è C++ puro
+(`fcp/Sources/Plugin/DevelopBuild.h`), compilato e provato su ogni sistema da `tests/test_fcp_host.py`; tolta la sonda
+diagnostica che scriveva nel log i pixel di ogni render. Verificato: grigio 18% e +1 stop in Rec.709 / Gamma 2.4, menu
+uguali al nodo, `DevelopParams` entro i 4096 byte di Metal. Non verificato dopo la modifica: build Xcode, Final Cut reale.
+Aperto: zone, data level, Bracketing, HDR Rec.2020, Creative e Noise (#160).
