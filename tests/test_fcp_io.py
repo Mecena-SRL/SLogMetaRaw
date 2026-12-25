@@ -42,7 +42,19 @@ class FcpIoTest(unittest.TestCase):
 
     def test_path_is_url_escaped(self):
         root = ET.fromstring(fcp_io.build_fcpxml([_result()]))
-        self.assertEqual(root.find('resources/asset/media-rep').get('src'), 'file:///media/A%20%26%20B/C0001.MP4')
+        drive = os.path.splitdrive(os.path.abspath('/media'))[0]   # empty but on Windows: file:///D:/media/...
+        self.assertEqual(root.find('resources/asset/media-rep').get('src'),
+                         'file://%s/media/A%%20%%26%%20B/C0001.MP4' % ('/' + drive if drive else ''))
+
+    def test_apply_opens_the_file_the_writer_named(self):
+        path = os.path.abspath('/media/A & B/Così 100%.MP4')
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, 'x.fcpxml')
+            with open(src, 'w', encoding='utf-8') as fh:
+                fh.write(fcp_io.build_fcpxml([_result(path)]))
+            asked = []
+            fcp_io.apply_to_fcpxml(src, read=lambda p: asked.append(p) or _result(p))
+        self.assertEqual(asked, [path])
 
     def test_clip_without_geometry_is_skipped(self):
         r = _result()

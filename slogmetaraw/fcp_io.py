@@ -18,7 +18,7 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 from fractions import Fraction
-from urllib.parse import quote
+from pathlib import Path
 
 from . import resolve_io
 
@@ -55,7 +55,7 @@ def _time(frames, fd):
 
 
 def file_url(path):
-    return 'file://' + quote(os.path.abspath(path))
+    return Path(os.path.abspath(path)).as_uri()   # a Windows drive too: file:///D:/media/...
 
 
 # The Log MetaRaw effect for Final Cut Pro (fcp/): its Motion Template and the keys of its published
@@ -185,7 +185,8 @@ def apply_to_fcpxml(src_path, read=None):
     """Read an FCPXML exported by Final Cut Pro (file or .fcpxmld bundle) and return it with the Log MetaRaw effect,
     set from each source file's metadata, on every clip of a camera profile it decodes.
     Returns (text, applied, skipped)."""
-    from urllib.parse import unquote, urlparse
+    from urllib.parse import urlparse
+    from urllib.request import url2pathname
     if read is None:
         from .extract import read_clip
         read = lambda p: read_clip(p, max_samples=8)
@@ -198,7 +199,7 @@ def apply_to_fcpxml(src_path, read=None):
     for a in resources.iter('asset'):
         rep = a.find('media-rep')
         if rep is not None and rep.get('src', '').startswith('file://'):
-            files[a.get('id')] = unquote(urlparse(rep.get('src')).path)
+            files[a.get('id')] = url2pathname(urlparse(rep.get('src')).path)
     ref = next((e.get('id') for e in resources.iter('effect') if e.get('uid') == EFFECT_UID), None)
     if ref is None:
         ref = 'rLogMetaRaw'
