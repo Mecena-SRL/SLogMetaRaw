@@ -301,7 +301,7 @@ def _read_djmd(f, m, out, info, interval, max_samples, deadline):
         if i == 0:
             meta.update(dji.clip_values(sample))
             meta.update(dji.profile(sample, meta))
-        values = dji.frame_values(sample)
+        values = dji.frame_values(sample, meta.get('dji_schema'))
         if i == 0:
             meta.update(values)
         return values

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """DJI per-frame metadata: the 'djmd' track (protobuf, one message per frame) of Osmo Action and similar cameras.
 
-Field paths were read on an Osmo Action 5 Pro clip (schema 'dvtm_ac204.proto'); the Osmo Action 4 writes
-'dvtm_ac203.proto' with the same layout according to exiftool's DJI tables. A path that is missing or holds an
-unexpected type is skipped, so another schema costs the fields that moved, not the reading.
+Field paths were read on an Osmo Action 5 Pro clip (schema 'dvtm_ac204.proto'). The drones and the Pocket number the
+same fields differently: their paths come from exiftool's DJI tables (1.22) and were not checked on clips. A path that
+is missing or holds an unexpected type is skipped, so another schema costs the fields that moved, not the reading.
 """
 import math
 import struct
@@ -11,9 +11,31 @@ import struct
 # path of nested field numbers -> normalised key
 CLIP_FIELDS = {(1, 1, 1): 'dji_schema', (1, 1, 5): 'serial', (1, 1, 6): 'firmware', (1, 1, 10): 'model'}
 FRAME_FIELDS = {(3, 2, 3, 1): 'iso', (3, 2, 4, 1): 'shutter_speed', (3, 2, 6, 1): 'white_balance_k',
-                (3, 2, 5, 1): 'digital_zoom'}
+                (3, 2, 5, 1): 'digital_zoom'}   # Osmo Action 4 to 6, Osmo 360; also tried on an unknown schema
+
+
+def _frame(**nums):
+    return {(3, 2, num, 1): key for key, num in nums.items()}
+
+
+_MAVIC3 = _frame(iso=2, shutter_speed=3, digital_zoom=6)   # 6 is the balance on the Action: a zoom is no Kelvin
+_MAVIC3PRO = _frame(iso=9, shutter_speed=10, iris_fnumber=11)
+_NEO = _frame(iso=2, shutter_speed=4, white_balance_k=6, iris_fnumber=10)
+_AIR3 = _frame(iso=7, shutter_speed=10, iris_fnumber=11, white_balance_k=32)
+_POCKET3 = _frame(iso=9, shutter_speed=10, white_balance_k=24)
+SCHEMA_FIELDS = {
+    'dvtm_ac206.proto': {**FRAME_FIELDS, **_frame(iris_fnumber=15)},   # Osmo Action 6
+    'dvtm_wm265e.proto': _MAVIC3, 'dvtm_pm320.proto': {**_MAVIC3, **_frame(iris_fnumber=4)},   # Mavic 3, Matrice 30
+    'dvtm_AVATA2.proto': _NEO, 'dvtm_dji_neo.proto': _NEO, 'dvtm_NEO2.proto': _NEO,
+    'dvtm_Mini4_Pro.proto': _AIR3, 'dvtm_Air3.proto': _AIR3, 'dvtm_Air3s.proto': _AIR3, 'dvtm_Lito_X1.proto': _AIR3,
+    'dvtm_PP-101.proto': _POCKET3, 'dvtm_Mavic4.proto': _POCKET3,
+    'dvtm_wm261.proto': _MAVIC3PRO, 'dvtm_wm260.proto': _MAVIC3PRO,
+    # exposure fields not known: nothing is better than another camera's numbers
+    'dvtm_wa345e.proto': {}, 'dvtm_Mini5Pro.proto': {},
+}
 # numbers outside these ranges belong to another schema that moved the field: dropped, not shown
-RANGES = {'iso': (1, 1e6), 'white_balance_k': (1000, 50000), 'digital_zoom': (0.01, 1000)}
+RANGES = {'iso': (1, 1e6), 'white_balance_k': (1000, 50000), 'digital_zoom': (0.01, 1000),
+          'iris_fnumber': (0.5, 64)}
 TEXT_MAX = 128
 SAMPLE_MAX = 64 * 1024   # an Osmo Action message is ~300 bytes: a bigger one is read only this far
 FIELDS_MAX = 1024        # fields looked at per message level (~20 in a real one): damage must not cost seconds
@@ -88,7 +110,7 @@ def _value(key, hit):
     wire, v = hit
     if key in ('dji_schema', 'serial', 'firmware', 'model'):
         return _text(v) if wire == 2 else None
-    if key == 'shutter_speed':   # two varints: numerator, denominator (1, 53 = 1/53 s)
+    if key in ('shutter_speed', 'iris_fnumber'):   # two varints: numerator, denominator (1, 53 = 1/53 s)
         if wire != 2:
             return None
         try:
@@ -96,7 +118,12 @@ def _value(key, hit):
             den, _ = _varint(v, i)
         except (IndexError, Damaged):
             return None
-        return (num, den) if 0 < num < 1 << 31 and 0 < den < 1 << 31 else None
+        if not (0 < num < 1 << 31 and 0 < den < 1 << 31):
+            return None
+        if key == 'shutter_speed':
+            return num, den
+        lo, hi = RANGES[key]
+        return round(num / den, 2) if lo <= num / den <= hi else None
     if wire == 5:
         x = struct.unpack('<f', v)[0]
     elif wire == 0:
@@ -144,5 +171,6 @@ def clip_values(sample):
     return out
 
 
-def frame_values(sample):
-    return read(sample, FRAME_FIELDS)
+def frame_values(sample, schema=None):
+    """Exposure and balance of one frame; schema: 'dji_schema' of the clip (only the first message carries it)."""
+    return read(sample, SCHEMA_FIELDS.get(schema, FRAME_FIELDS))

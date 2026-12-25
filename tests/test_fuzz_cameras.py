@@ -116,7 +116,9 @@ class DjiVariants(unittest.TestCase):
         meta = {}
         meta.update(dji.clip_values(sample))
         meta.update(dji.profile(sample, meta))
-        meta.update(dji.frame_values(sample))
+        for schema in [None] + list(dji.SCHEMA_FIELDS):
+            meta.update(dji.frame_values(sample, schema))
+        meta.update(dji.frame_values(sample, meta.get('dji_schema')))
         full_read({'meta': dict(meta, capture_gamma='D-Log M'), 'display': {}, 'path': '/x/DJI_0001.MP4',
                    'changes': {}, 'sampling': {}})
         return meta
