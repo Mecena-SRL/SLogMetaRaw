@@ -100,10 +100,10 @@ class Creative(unittest.TestCase):
     def test_inputs_after_a_grade_read_the_same_light(self):
         """Rec.709, DaVinci WG, ACES (cct, cg, 2065-1) and Cineon: the same grey scale, encoded in each, develops
         into the same print as from S-Log3 (each decodes to the same scene light, grey 18%)."""
-        self.assertAlmostEqual(dm.encode1(0.18, 25), 468.2 / 1023, delta=0.001)   # Cineon grey, Kodak's 470
+        self.assertAlmostEqual(dm.encode1(0.18, 26), 468.2 / 1023, delta=0.001)   # Cineon grey, Kodak's 470
         self.assertAlmostEqual(dm.decode1(dm.encode1(0.18, 5), 5), 0.18, places=6)
         base = self.steps(self.render({'process': NEGATIVE}, [ramp()]))
-        for enc in ((0, 0), (1, 5), (10, 10), (10, 1), (9, 1), (1, 25)):
+        for enc in ((0, 0), (1, 5), (10, 10), (10, 1), (9, 1), (1, 26)):
             with self.subTest(input=enc):
                 got = self.steps(self.render({'process': NEGATIVE}, [ramp(gamma=enc[1])], enc=enc))
                 for a, b in zip(base[1:-1], got[1:-1]):

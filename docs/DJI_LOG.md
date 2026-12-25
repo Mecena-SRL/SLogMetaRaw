@@ -164,7 +164,11 @@ D-Gamut2 → AP0:  0.6788 0.2163 0.1049 / 0.0437 0.9329 0.0234 / -0.0031 0.0232 
 - Primarie **dedotte** dalla matrice (bianco ACES, quindi già adattate): R 0.711/0.292, G 0.210/0.766, B 0.093/−0.016.
   Vicine a D-Gamut ma non uguali. Il bianco nativo di D-Gamut2 non è noto.
 - Solo obiettivo 1× della 4P, non in slow motion; ISO base 100, niente auto ISO. DJI dichiara 17 stop (sensore LOFIC).
-- Da confrontare con la CST di Resolve 21.1 prima di adottarle (§7).
+- **Adottate il 25/12/2026** (curva 25 *D-Log 2*, gamut 20 *D-Gamut2*). Prima una clip con "D-Log 2" nei metadata era letta
+  come D-Log 2017: grigio a 0.071 invece di 0.18, −1,3 stop. Pendenza continua anche a 0.305; matrice riletta dal file
+  originale. DJI pubblica un DCTL `Dlog2_DGamut2_to_ACES_AP0_cat02` (fonte secondaria, non letto): l'adattamento è quindi
+  CAT02 e le primarie diventano R 0.7112/0.2920, G 0.2033/0.7698, B 0.0988/−0.0098, entro 0,005 dalla matrice AP0.
+- **Ancora da fare**: confronto con la CST di Resolve su una rampa e con il DCTL ufficiale (§7).
 
 ## 5. Camere
 
@@ -203,8 +207,8 @@ Action 6 misurata e dalle primarie della matrice OA6 (§3); i punti 2 e 3 qui so
 
 Stato prima dell'aggiornamento: curva 13 D-Log M = Freeman, 14 D-Log = white paper; gamut 13 D-Gamut, 19 D-Log M stimato; lettore `djmd` con percorsi della Action 5 Pro.
 
-1. **D-Log2 / D-Gamut2 assenti.** Né curva né gamut né codice del modo colore. Resolve 21.1 li ha: la priorità è la
-   coerenza con la CST di Resolve.
+1. **D-Log2 / D-Gamut2**: curva e gamut aggiunti il 25/12/2026 (§4), da confrontare con la CST di Resolve. Manca il codice
+   del modo colore nel `djmd`.
 2. **D-Log M: una curva per tutte le camere.** Le misure Action 6 / 360 II mettono il grigio a 0.414 (Freeman 0.400)
    e le luci fino a +0,7 stop oltre Freeman. Va scelta una curva per famiglia (action, 360, droni), non una sola.
 3. **Gamut D-Log M**: tre stime diverse (Freeman; `lut_gamut.py` sulla LUT "Action 5 Pro", che è la LUT Mavic 3
@@ -224,7 +228,7 @@ Stato prima dell'aggiornamento: curva 13 D-Log M = Freeman, 14 D-Log = white pap
 
 In ordine; ogni passo va fatto con test e aggiornando l'Atlante.
 
-1. **Curva D-Log2 e gamut D-Gamut2** con le costanti del §4 (curva 25, gamut 20, in coda), poi confronto numerico
+1. **Curva D-Log2 e gamut D-Gamut2** con le costanti del §4 (curva 25, gamut 20, in coda): *fatto*; resta il confronto numerico
    con la CST di Resolve 21.1 su una rampa: se coincidono, le costanti sono confermate.
 2. **Tabella schema → percorsi** in `dji.py` (dalle tabelle di exiftool) invece dei percorsi fissi della Action.
 3. **D-Log M per famiglia**: tenere Freeman per i droni; per Action 6 / 360 una curva misurata (tabelle a 513 punti o

@@ -1,5 +1,12 @@
 # Changelog
 
+## Prossima versione (non rilasciata)
+
+- **DJI D-Log 2 / D-Gamut2** (Osmo Pocket 4P): nuova curva e nuovo gamut nel Develop, nel Creative (*Ingresso (IDT)*) e
+  nel Noise. Prima una clip con "D-Log 2" nei metadata veniva letta come D-Log del 2017 e usciva 1,3 stop più scura. Le
+  costanti vengono da un IDT pubblico (MIT), perché un documento DJI non è stato trovato: non ancora confrontate con la
+  conversione di Resolve, né provate su una clip vera. Le voci nuove sono in fondo ai menu: i progetti salvati non cambiano.
+
 ## Final Cut Pro (beta, in sviluppo, non rilasciata)
 
 **Provata su Final Cut Pro 13 / macOS 27, solo Develop, libreria SDR Rec.709.** Installazione: `fcp/install.sh`

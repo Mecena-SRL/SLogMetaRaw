@@ -32,10 +32,10 @@ enum P: UInt32 {
 // Menu entries, in the order of kSpaceNames / kGammaNames of the OpenFX plugin (ofx/SLogMetaRaw/src/common/ColourSpaces.cpp).
 let spaceNames = ["DaVinci WG", "Rec.709", "Rec.2020", "P3 D65", "P3 D60", "P3 DCI", "S-Gamut", "S-Gamut3",
                   "S-Gamut3.Cine", "ACES AP0", "ACES AP1", "V-Gamut", "Apple Wide Gamut", "D-Gamut",
-                  "Cinema Gamut", "ARRI WG3", "ARRI WG4", "RED WG", "BMD WG Gen5", "DJI D-Log M Gamut"]
+                  "Cinema Gamut", "ARRI WG3", "ARRI WG4", "RED WG", "BMD WG Gen5", "DJI D-Log M Gamut", "D-Gamut2"]
 let gammaNames = ["DaVinci Intermediate", "Linear", "Gamma 2.2", "Gamma 2.4", "Gamma 2.6", "Rec.709", "sRGB",
                   "SLog", "SLog2", "SLog3", "ACEScct", "V-Log", "Apple Log", "D-Log M", "D-Log", "F-Log",
-                  "F-Log2", "N-Log", "C-Log2", "C-Log3", "LogC3", "LogC4", "Log3G10", "BMD Film Gen5", "HLG"]
+                  "F-Log2", "N-Log", "C-Log2", "C-Log3", "LogC3", "LogC4", "Log3G10", "BMD Film Gen5", "HLG", "D-Log 2"]
 private let wbNames = ["As shot", "Daylight", "Cloudy", "Shade", "Tungsten", "Fluorescent", "Flash", "Custom"]
 private let wbKelvin: [Double] = [0, 5600, 6500, 7500, 3200, 4000, 5500]   // kPresetKelvin of DevelopEffect.cpp
 private let wbCustom: Int32 = 7

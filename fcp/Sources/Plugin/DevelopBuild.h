@@ -10,8 +10,8 @@
 #include "DevelopControls.h"
 #include "../../../ofx/SLogMetaRaw/gen/DevelopMath.h"
 
-static const int kSpaceCount = 20;
-static const int kGammaCount = 25;
+static const int kSpaceCount = 21;
+static const int kGammaCount = 26;
 
 static inline DevelopParams lmr_build_params(const LMRDevelopControls* c)
 {
