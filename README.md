@@ -48,7 +48,7 @@ is there. It cannot create what is not there.
 
 ## Install
 
-1. Download `SLogMetaRaw-4.6.0.dmg` from **Releases** and open it.
+1. Download `SLogMetaRaw-4.7.0.dmg` from **Releases** and open it.
 2. Double-click **Installa Log MetaRaw.pkg**. It is not signed with an Apple certificate: the first time,
    right-click it and choose **Open**. It asks for the Mac password because the plugin goes in a system folder.
 3. Restart DaVinci Resolve.
@@ -80,7 +80,7 @@ of its own: install Python 3 from [python.org](https://www.python.org/downloads/
 needs anyway. **Tested only on Resolve Studio 21.1 on macOS; Resolve 20 not yet tested.**
 
 **Clips:** Sony XAVC in `.MP4` or `.MXF`, plus the cameras in [docs/CAMERAS.md](docs/CAMERAS.md) (Panasonic V-Log,
-Apple Log, DJI D-Log and D-Log M and more), each with how reliable its reading is. The script reads any of them. The nodes
+Apple Log, DJI D-Log, D-Log 2 and D-Log M and more), each with how reliable its reading is. The script reads any of them. The nodes
 develop **S-Log3** (S-Gamut3.Cine or S-Gamut3), **S-Log2**, **S-Log** (S-Gamut) and the curves of those cameras. Since
 3.2.0 DJI D-Log M uses the curve measured on an Osmo Action 6 ([docs/DJI_LOG.md](docs/DJI_LOG.md)): for other DJI cameras
 it is the best estimate, not a calibration. With an unknown profile they stay neutral and say so.
@@ -138,7 +138,7 @@ The node is pointwise: each pixel depends only on itself. It never makes halos, 
 
 | Control | What it does |
 |---|---|
-| **Version** (top) | `v4.6.0`. Once a day it asks GitHub for the latest release. If there is one it reads **🟢 v3.1.0 → 3.x.y**, and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`) in the browser. It never installs anything itself |
+| **Version** (top) | `v4.7.0`. Once a day it asks GitHub for the latest release. If there is one it reads **🟢 v3.1.0 → 3.x.y**, and a click opens the download of the installer for your system (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`) in the browser. It never installs anything itself |
 | **Camera** · **Rileggi metadata** | the camera that was read. *Rileggi* re-reads the clip, sets every control back to the camera values and writes the clip's metadata into the Media Pool |
 | **Ripresa** (shot) · **Decodifica** | *Clip* lets you change the controls; *Camera metadata* locks them to the shot values |
 | **Bilanciamento** (balance) · **Temperatura** · **Tint** | As shot or a preset. Bradford chromatic adaptation in linear light, from the white the camera recorded |
@@ -338,7 +338,7 @@ yet tried in Fairlight.
 ## Updates and privacy
 
 - The **nodes** ask GitHub for this project's latest release at most once a day, in the background. The request
-  carries only the program version (`User-Agent: SLogMetaRaw/4.6.0`). To turn it off, create the empty file
+  carries only the program version (`User-Agent: SLogMetaRaw/4.7.0`). To turn it off, create the empty file
   `~/Library/Application Support/SLogMetaRaw/no_update_check`.
 - The **script** checks only when you click its version.
 - A click only opens a download link from this project's GitHub releases. Nothing is installed without you.

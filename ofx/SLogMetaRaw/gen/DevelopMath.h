@@ -250,13 +250,12 @@ SM_FN float sm_dlogm_enc(float y) {
     return ((float)i + (l - SM_DLOGM[i - 1]) / (SM_DLOGM[i] - SM_DLOGM[i - 1])) / 16.0f;
 }
 // DJI D-Log 2 (Osmo Pocket 4P, 2026): linear toe, pure log up to 18% grey (code 312/1023), then a log with offset that
-// ends at 475. Constants of the public IDT AJ3DVFX/dji-dlog2-to-aces-idt (MIT); DJI's document was not found
-// (docs/DJI_LOG.md, section 4). SM_DL2_K = 475 / (2^SM_DL2_E - 1).
+// ends at 475. Constants of DJI's DCTL as transcribed in aces-input-and-colorspaces issue 36 (docs/DJI_LOG.md, 4). SM_DL2_K = 475 / (2^SM_DL2_E - 1).
 #define SM_DL2_CUT 0.148314799066323f
-#define SM_DL2_SLOPE 2.960935254549225f
+#define SM_DL2_SLOPE 2.960935245492250f
 #define SM_DL2_LIN 0.028961695254132f
 #define SM_DL2_GREY 0.304985337243402f
-#define SM_DL2_C 0.059439398321493f
+#define SM_DL2_C 0.059439938321493f
 #define SM_DL2_E 16.285770761945304f
 #define SM_DL2_K 0.005945570646f
 SM_FN float sm_dlog2_enc(float y) {
@@ -382,7 +381,7 @@ SM_CONST float SM_RGB_TO_XYZ[189] = {
     0.735275246f, 0.068609411f, 0.146571271f, 0.286694099f, 0.842979134f, -0.129673234f, -0.079680857f, -0.347343217f, 1.516081825f,  // 17 RWG
     0.606538368f, 0.220412735f, 0.123504823f, 0.26799294f, 0.832748409f, -0.100741349f, -0.029442554f, -0.08661243f, 1.205112735f,  // 18 BMDWG5
     0.486885614f, 0.295019105f, 0.168551208f, 0.201495169f, 0.760695444f, 0.037809387f, -0.057204781f, -0.013451746f, 1.159714278f,  // 19 DJIDLogM
-    0.636803308f, 0.198073476f, 0.115579143f, 0.261454677f, 0.750009651f, -0.011464328f, -0.002865257f, 0.026208443f, 1.065714564f,  // 20 DGamut2
+    0.691793906f, 0.159656771f, 0.09900525f, 0.249806619f, 0.838198047f, -0.088004667f, 0.0f, 0.0f, 1.089057751f,  // 20 DGamut2
 };
 SM_CONST float SM_XYZ_TO_RGB[189] = {
     1.516672042f, -0.281478048f, -0.146963633f, -0.464917101f, 1.251423776f, 0.174884609f, 0.064849047f, 0.109139344f, 0.761414622f,  // 0 DWG
@@ -405,7 +404,7 @@ SM_CONST float SM_XYZ_TO_RGB[189] = {
     1.41280648f, -0.177523201f, -0.151770732f, -0.486203277f, 1.290696427f, 0.157400615f, -0.037139011f, 0.286376f, 0.687679779f,  // 17 RWG
     1.866357736f, -0.518390509f, -0.234606717f, -0.600329854f, 1.378119951f, 0.17672811f, 0.002451481f, 0.086381609f, 0.836767715f,  // 18 BMDWG5
     2.404690317f, -0.938245946f, -0.318905235f, -0.642486407f, 1.564510137f, 0.042371377f, 0.111162915f, -0.028133448f, 0.847042313f,  // 19 DJIDLogM
-    1.757192112f, -0.457233662f, -0.195490088f, -0.612257877f, 1.492128935f, 0.082452186f, 0.019781218f, -0.03792429f, 0.935784272f,  // 20 DGamut2
+    1.552284771f, -0.29567329f, -0.165009588f, -0.46262457f, 1.281154434f, 0.14558441f, 0.0f, 0.0f, 0.918224951f,  // 20 DGamut2
 };
 
 // ---- math/Gamut.h
@@ -414,7 +413,7 @@ SM_CONST float SM_XYZ_TO_RGB[189] = {
 // codes: 0 DaVinci WG, 1 Rec.709, 2 Rec.2020, 3 P3 D65, 4 P3 D60, 5 P3 DCI, 6 S-Gamut,
 //        7 S-Gamut3, 8 S-Gamut3.Cine, 9 ACES AP0, 10 ACES AP1, 11 V-Gamut, 12 Apple Wide Gamut, 13 D-Gamut,
 //        14 Cinema Gamut, 15 ARRI WG3, 16 ARRI WG4, 17 RED WG, 18 BMD WG Gen5, 19 DJI D-Log M (estimated),
-//        20 D-Gamut2 (deduced from a public IDT)
+//        20 D-Gamut2 (DJI, docs/DJI_LOG.md)
 //        (all adapted to D65)
 
 SM_FN SMf3 sm_mul(SM_CPTR m, int o, SMf3 c) {

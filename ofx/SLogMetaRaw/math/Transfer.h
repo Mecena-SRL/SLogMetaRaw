@@ -76,13 +76,12 @@ SM_FN float sm_dlogm_enc(float y) {
     return ((float)i + (l - SM_DLOGM[i - 1]) / (SM_DLOGM[i] - SM_DLOGM[i - 1])) / 16.0f;
 }
 // DJI D-Log 2 (Osmo Pocket 4P, 2026): linear toe, pure log up to 18% grey (code 312/1023), then a log with offset that
-// ends at 475. Constants of the public IDT AJ3DVFX/dji-dlog2-to-aces-idt (MIT); DJI's document was not found
-// (docs/DJI_LOG.md, section 4). SM_DL2_K = 475 / (2^SM_DL2_E - 1).
+// ends at 475. Constants of DJI's DCTL as transcribed in aces-input-and-colorspaces issue 36 (docs/DJI_LOG.md, 4). SM_DL2_K = 475 / (2^SM_DL2_E - 1).
 #define SM_DL2_CUT 0.148314799066323f
-#define SM_DL2_SLOPE 2.960935254549225f
+#define SM_DL2_SLOPE 2.960935245492250f
 #define SM_DL2_LIN 0.028961695254132f
 #define SM_DL2_GREY 0.304985337243402f
-#define SM_DL2_C 0.059439398321493f
+#define SM_DL2_C 0.059439938321493f
 #define SM_DL2_E 16.285770761945304f
 #define SM_DL2_K 0.005945570646f
 SM_FN float sm_dlog2_enc(float y) {
