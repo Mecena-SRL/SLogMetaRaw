@@ -357,3 +357,11 @@ bene"), il pannello è ridotto a quattro controlli: **Letture** con il contesto 
 Tolti i cursori per lettura, Morbidezza e Fusione locale: la fusione è fissa a locale 70% con i passaggi più stretti
 (`sm_set_bracket_step`); test su ogni impostazione del pannello. Aperto: prova in Resolve; *Generate LUT* di Resolve
 non riproduce la fusione locale.
+
+### D-Log 2 e camere del 2026 (25/12/2026, non rilasciato)
+
+Controllo periodico. Difetto trovato: `vendors.LOG_NAMES` leggeva "D-Log 2" come D-Log (−1,3 stop sul grigio). Decisione:
+curva 25 e gamut 20 dal solo riferimento pubblico (IDT MIT, `docs/DJI_LOG.md` §4) invece di rifiutare la clip; Cineon passa
+al codice interno 26 (non è salvato nei progetti: il Creative salva l'indice del menu). Verificato: modello Python, test
+del nodo e del pannello. Non verificato: CST di Resolve, DCTL ufficiale DJI, clip vera, Metal (solo in CI). Aperto: modo
+colore D-Log 2 nel `djmd`, FX5 nel Noise (tre ISO base), nome del profilo Log3G10 nei file H.265 della Nikon ZR.

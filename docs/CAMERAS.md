@@ -54,6 +54,7 @@ di code value è scritta la formula (`datalevel.FULL_SCALE_GAMMAS`).
 | 22 | Log3G10 | Full | RED white paper (IPP2) |
 | 23 | BMD Film Gen 5 | Full | Blackmagic Generation 5 Color Science, 2021 |
 | 24 | HLG | Video | BT.2100 inversa dell'OETF, scalata in modo che il 38% del segnale sia il grigio 18% (BT.2408) |
+| 25 | D-Log 2 | Full | **nessun documento DJI trovato**: costanti dell'IDT pubblico `AJ3DVFX/dji-dlog2-to-aces-idt` (MIT), grigio 18% a 312/1023; da confrontare con la CST di Resolve (`docs/DJI_LOG.md`, §4) |
 
 | Codice | Gamut | Fonte |
 |---|---|---|
@@ -65,9 +66,15 @@ di code value è scritta la formula (`datalevel.FULL_SCALE_GAMMAS`).
 | 17 | REDWideGamutRGB | RED |
 | 18 | Blackmagic Wide Gamut Gen 5 | Blackmagic |
 | 19 | DJI D-Log M Gamut | **dedotto**: matrice nativo → Rec.709 della Action 6 ricavata dalla LUT DJI OA6 (`jens-krause/dlogm-dctl`); DJI non pubblica il gamut |
+| 20 | D-Gamut2 | **dedotto**: matrice D-Gamut2 → AP0 dello stesso IDT (4 cifre) senza l'adattamento CAT02 |
 
 Il punto di grigio 18% di ogni curva (codifica di 0.18) coincide con i valori pubblicati dai produttori: V-Log 0.423,
 Apple Log 0.488, F-Log 0.459, N-Log 0.364, C-Log2 0.398, C-Log3 0.343, LogC3 0.391, LogC4 0.278, Gen 5 0.384.
+
+Camere del 2026 (stato al 25/12/2026, nessuna provata su una clip vera): **DJI Osmo Pocket 4P** in D-Log 2, curva 25 quando
+il nome del profilo è nei metadata (il codice del modo colore nella traccia `djmd` non è noto); **Nikon ZR** con firmware
+2.00, che registra Log3G10 / REDWideGamutRGB anche in H.265: curva 22 e gamut 17, se il nome è nei metadata; **Sony FX5**:
+lettore Sony `rtmd`, tre ISO base (800, 4000, 12800), nel nodo Noise usa ancora il profilo generico S-Log3.
 
 ## D-Log M: stato e prossimo passo
 

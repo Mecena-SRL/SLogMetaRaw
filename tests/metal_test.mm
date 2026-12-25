@@ -49,7 +49,8 @@ int main()
                          // the other cameras' curves (the false colour clip reads their top) and the zone view
                          {1,5,1,5, 0,0,0,0, 1}, {11,11,1,5, 0,0,0,0, 1}, {12,12,1,3, 0,0,0,0, 2},
                          {19,13,1,5, 0,0,0,0, 1}, {2,24,2,24, 0,0,0,0, 3}, {2,15,1,5, 0,0,0,0, 1},
-                         {8,9,8,9, 0,0,0,0, 4}, {11,11,1,5, 0,0,0,0, 4} };
+                         {8,9,8,9, 0,0,0,0, 4}, {11,11,1,5, 0,0,0,0, 4}, {20,25,1,5, 0,0,0,0, 1},
+                         {8,9,20,25, 0,0,0,0, 0} };
     for (auto& c : configs) {
         DevelopParams p = {};
         p.nodeSpace = c[0]; p.nodeGamma = c[1]; p.outSpace = c[2]; p.outGamma = c[3];

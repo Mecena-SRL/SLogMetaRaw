@@ -39,6 +39,9 @@ LC4_T = (2 ** (14 * (-LC4_C / LC4_B) + 6) - 64) / LC4_A
 HLG_A, HLG_B, HLG_C = 0.17883277, 0.28466892, 0.55991073
 CINEON_OFF = 10 ** ((95 - 685) / 300)             # Cineon black (code 95) at linear 0
 HLG_GREY = 0.18 / (0.38 * 0.38 / 3)          # BT.2408: 38% HLG signal = 18% grey
+DL2_CUT, DL2_SLOPE, DL2_LIN = 0.148314799066323, 2.960935254549225, 0.028961695254132   # D-Log 2, docs/DJI_LOG.md
+DL2_GREY, DL2_C, DL2_E = 0.304985337243402, 0.059439398321493, 16.285770761945304
+DL2_K = 475 / (2 ** DL2_E - 1)
 CINE = {15: (0.555556, 0.009468, 0.344676, 0.790453, 8.735631, 0.092864, 0.00089),     # F-Log
         16: (5.555556, 0.064829, 0.245281, 0.384316, 8.799461, 0.092864, 0.000889),    # F-Log2
         20: (5.555556, 0.052272, 0.247190, 0.385537, 5.367655, 0.092809, 0.010591)}    # LogC3 EI 800
@@ -87,7 +90,10 @@ def encode_camera(y, g):
     if g == 24:
         e = max(y, 0.0) / HLG_GREY
         return math.sqrt(3 * e) if e <= 1 / 12 else HLG_A * math.log(12 * e - HLG_B) + HLG_C
-    if g == 25: return (685 + 300 * math.log10(max(y * (1 - CINEON_OFF) + CINEON_OFF, 1e-6))) / 1023
+    if g == 25:
+        if y < DL2_LIN: return (y - DL2_LIN) * DL2_SLOPE + DL2_CUT
+        return math.log2(y / 0.18) * DL2_C + DL2_GREY if y < 0.18 else math.log2(y / DL2_K + 1) / DL2_E
+    if g == 26: return (685 + 300 * math.log10(max(y * (1 - CINEON_OFF) + CINEON_OFF, 1e-6))) / 1023
     return y
 
 
@@ -119,7 +125,10 @@ def decode_camera(x, g):
     if g == 24:
         e = x * x / 3 if x <= 0.5 else (math.exp((x - HLG_C) / HLG_A) + HLG_B) / 12
         return e * HLG_GREY
-    if g == 25: return (10 ** ((x * 1023 - 685) / 300) - CINEON_OFF) / (1 - CINEON_OFF)
+    if g == 25:
+        if x < DL2_CUT: return (x - DL2_CUT) / DL2_SLOPE + DL2_LIN
+        return 0.18 * 2 ** ((x - DL2_GREY) / DL2_C) if x < DL2_GREY else DL2_K * (2 ** (DL2_E * x) - 1)
+    if g == 26: return (10 ** ((x * 1023 - 685) / 300) - CINEON_OFF) / (1 - CINEON_OFF)
     return x
 
 

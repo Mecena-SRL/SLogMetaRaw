@@ -11,17 +11,18 @@ from . import vendors
 SPACE_CODE = {'DaVinci WG': 0, 'Rec.709': 1, 'Rec.2020': 2, 'P3 D65': 3, 'P3 D60': 4, 'P3 DCI': 5,
               'S-Gamut': 6, 'S-Gamut3': 7, 'S-Gamut3.Cine': 8, 'ACES AP0': 9, 'ACES AP1': 10,
               'V-Gamut': 11, 'Apple Wide Gamut': 12, 'D-Gamut': 13, 'Cinema Gamut': 14, 'ARRI WG3': 15,
-              'ARRI WG4': 16, 'RED WG': 17, 'BMD WG Gen5': 18, 'DJI D-Log M Gamut': 19}
+              'ARRI WG4': 16, 'RED WG': 17, 'BMD WG Gen5': 18, 'DJI D-Log M Gamut': 19, 'D-Gamut2': 20}
 GAMMA_CODE = {'DaVinci Intermediate': 0, 'Linear': 1, 'Gamma 2.2': 2, 'Gamma 2.4': 3, 'Gamma 2.6': 4,
               'Rec.709': 5, 'sRGB': 6, 'SLog': 7, 'SLog2': 8, 'SLog3': 9, 'ACEScct': 10,
               'V-Log': 11, 'Apple Log': 12, 'D-Log M': 13, 'D-Log': 14, 'F-Log': 15, 'F-Log2': 16, 'N-Log': 17,
-              'C-Log2': 18, 'C-Log3': 19, 'LogC3': 20, 'LogC4': 21, 'Log3G10': 22, 'BMD Film Gen5': 23, 'HLG': 24}
+              'C-Log2': 18, 'C-Log3': 19, 'LogC3': 20, 'LogC4': 21, 'Log3G10': 22, 'BMD Film Gen5': 23, 'HLG': 24,
+              'D-Log 2': 25}
 # the gamut a curve implies when the file names only the curve
 CURVE_GAMUT = {'Rec.709': 'Rec.709', 'sRGB': 'Rec.709', 'Gamma 2.2': 'Rec.709', 'Linear': 'Rec.709',
                'V-Log': 'V-Gamut', 'Apple Log': 'Rec.2020', 'D-Log M': 'DJI D-Log M Gamut', 'D-Log': 'D-Gamut',
                'F-Log': 'Rec.2020', 'F-Log2': 'Rec.2020', 'N-Log': 'Rec.2020', 'C-Log2': 'Cinema Gamut',
                'C-Log3': 'Cinema Gamut', 'LogC3': 'ARRI WG3', 'LogC4': 'ARRI WG4', 'Log3G10': 'RED WG',
-               'BMD Film Gen5': 'BMD WG Gen5', 'HLG': 'Rec.2020'}
+               'BMD Film Gen5': 'BMD WG Gen5', 'HLG': 'Rec.2020', 'D-Log 2': 'D-Gamut2'}
 # Sony broadcast curves (rtmd / NRT names): decoded as the video curve they are built on
 VIDEO_CURVE = re.compile(r'709|cine\d|standard|still|s-cinetone|hg\d', re.I)
 # nominal Kelvin for the Sony "Lighting preset" when the camera did not record 0x810E

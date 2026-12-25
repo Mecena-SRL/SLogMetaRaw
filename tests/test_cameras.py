@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from slogmetaraw import camera, extract, plugin_cache, resolve_io, vendors  # noqa: E402
+import develop_model as dm  # noqa: E402
 from clip_fixtures import _box, _full  # noqa: E402
 
 PANASONIC_XML = '''<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
@@ -164,10 +165,27 @@ class Cameras(unittest.TestCase):
 
     def test_names_written_by_cameras(self):
         for text, expected in (('V-Log', ('V-Log', 'V-Gamut')), ('D-Log M', ('D-Log M', None)),
-                               ('DLog', ('D-Log', 'D-Gamut')), ('ARRI LogC4', ('LogC4', 'ARRI WG4')),
+                               ('DLog', ('D-Log', 'D-Gamut')), ('D-Log 2', ('D-Log 2', 'D-Gamut2')),
+                               ('DJI D-Log2', ('D-Log 2', 'D-Gamut2')), ('D-Gamut2', (None, 'D-Gamut2')), ('D-Log 2020', ('D-Log', 'D-Gamut')), ('ARRI LogC4', ('LogC4', 'ARRI WG4')),
                                ('Canon Log 3', ('C-Log3', 'Cinema Gamut')), ('Log Camera', (None, None)), ('C-Log3', ('C-Log3', 'Cinema Gamut')),
                                ('HLG2', ('HLG', 'Rec.2020')), ('Standard', (None, None))):
             self.assertEqual(vendors.find_log(text), expected, text)
+
+    def test_dlog2_matches_the_public_idt(self):
+        """Osmo Pocket 4P: read as D-Log its grey came out 1.3 stops dark. Nodes and matrix of the public IDT."""
+        self.assertAlmostEqual(dm.decode1(312 / 1023, 25), 0.18, places=5)
+        self.assertAlmostEqual(dm.decode1(64 / 1023, 25), 0.0, places=4)      # legal black
+        self.assertAlmostEqual(dm.decode1(1.0, 25), 475.0, places=2)
+        for cut in (dm.DL2_CUT, dm.DL2_GREY):                                 # no step, no kink at the joins
+            lo, mid, hi = (dm.decode1(cut + d, 25) for d in (-1e-4, 0.0, 1e-4))
+            self.assertAlmostEqual((mid - lo) / (hi - mid), 1.0, delta=0.02)
+        for i in range(1, 100):
+            self.assertAlmostEqual(dm.encode1(dm.decode1(i / 100, 25), 25), i / 100, places=9)
+        idt = ((0.6788, 0.2163, 0.1049), (0.0437, 0.9329, 0.0234), (-0.0031, 0.0232, 0.9799))
+        for c in range(3):                                                    # Bradford here, CAT02 there: 0.005
+            rgb = [1.0 if i == c else 0.0 for i in range(3)]
+            for got, row in zip(dm.mul(dm.MATS[9][1], dm.mul(dm.MATS[20][0], rgb)), idt):
+                self.assertAlmostEqual(got, row[c], delta=0.005)
 
     def test_every_camera_name_has_a_plugin_code(self):
         for gamma, gamut in camera.CURVE_GAMUT.items():

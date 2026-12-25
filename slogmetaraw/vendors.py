@@ -16,11 +16,12 @@ import re
 from . import nrt
 
 # Profile names as cameras write them -> (gamma, gamut) as camera.py names them. Most specific first:
-# "D-Log M" before "D-Log", "F-Log2" before "F-Log". The gamut is None when the curve alone does not fix it.
+# "D-Log M" and "D-Log 2" before "D-Log", "F-Log2" before "F-Log". The gamut is None when the curve alone does not fix it.
 LOG_NAMES = (
     (r'apple[ _.-]?log[ _-]?2', 'Apple Log', 'Apple Wide Gamut'),   # same curve, wider gamut
     (r'apple[ _.-]?log', 'Apple Log', None),
     (r'\bd[ _-]?log[ _-]?m\b', 'D-Log M', None),
+    (r'\bd[ _-]?log[ _-]?2(?!\d)', 'D-Log 2', 'D-Gamut2'),
     (r'\bd[ _-]?log', 'D-Log', 'D-Gamut'),
     (r'\bv[ _-]?log', 'V-Log', 'V-Gamut'),
     (r'\bf[ _-]?log[ _-]?2', 'F-Log2', 'Rec.2020'),
@@ -36,7 +37,7 @@ LOG_NAMES = (
 )
 GAMUT_NAMES = (
     (r'apple[ _-]?wide[ _-]?gamut', 'Apple Wide Gamut'),
-    (r'v[ _-]?gamut', 'V-Gamut'), (r'd[ _-]?gamut', 'D-Gamut'), (r'cinema[ _-]?gamut', 'Cinema Gamut'),
+    (r'v[ _-]?gamut', 'V-Gamut'), (r'd[ _-]?gamut[ _-]?2(?!\d)', 'D-Gamut2'), (r'd[ _-]?gamut', 'D-Gamut'), (r'cinema[ _-]?gamut', 'Cinema Gamut'),
     (r'(?:arri[ _-]?)?wide[ _-]?gamut[ _-]?4|awg4', 'ARRI WG4'), (r'(?:arri[ _-]?)?wide[ _-]?gamut[ _-]?3|awg3', 'ARRI WG3'),
     (r'red[ _-]?wide[ _-]?gamut', 'RED WG'), (r'wide[ _-]?gamut[ _-]?gen[ _-]?5', 'BMD WG Gen5'),
     (r'rec\.?[ _-]?2020|bt\.?[ _-]?2020', 'Rec.2020'), (r'rec\.?[ _-]?709|bt\.?[ _-]?709', 'Rec.709'),
