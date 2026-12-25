@@ -29,6 +29,9 @@ la via *Spazio colore › Senza metadata › Sblocca controlli*, e lo script non
 | iPhone 17 Pro con Blackmagic Camera | chiavi `com.blackmagic-design.camera.*`, box `logs` nella sample entry (`com.apple.apple-wide-gamut.apple-log`) | Apple Log 2 (curva Apple Log + Apple Wide Gamut), ISO, Kelvin, tint, shutter angle, diaframma, lente |
 | DJI Osmo Action 5 Pro | traccia `djmd` (protobuf `dvtm_ac204.proto`, un messaggio per fotogramma) | modo colore (campo 2-4-1: 19 = D-Log M, 2 = D-Log, 9 = HLG), ISO 3-2-3-1, shutter 3-2-4-1, Kelvin 3-2-6-1, modello, seriale, firmware; variazioni campionate lungo la clip |
 
+I droni DJI, il Pocket 3 e l'Osmo 360 numerano gli stessi campi in modo diverso: ISO, shutter, Kelvin e diaframma vengono
+letti dal campo giusto per ogni schema secondo le tabelle di exiftool, non provate su clip vere.
+
 L'Osmo Action 4 (`dvtm_ac203.proto`) ha gli stessi percorsi secondo le tabelle DJI di exiftool: non provata su una clip.
 Il percorso del modo colore (2-4-1) è stato letto sulla clip della Action 5 Pro; DJI non lo documenta.
 Un altro modello DJI con la traccia `djmd` ma uno schema diverso perde solo i campi che non tornano: un valore di tipo

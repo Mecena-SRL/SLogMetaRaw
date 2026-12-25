@@ -215,7 +215,8 @@ Stato prima dell'aggiornamento: curva 13 D-Log M = Freeman, 14 D-Log = white pap
    Pro 2023 e non è separabile, §3b; matrice Action 6 dalla LUT OA6). Nessuna misura colorimetrica assoluta.
    Anche la frase di `docs/CAMERAS.md` "curva confermata dalla LUT DJI" va ridimensionata: la LUT non distingue
    Freeman da Action 6 o HLG.
-4. **Percorsi `djmd` dei droni diversi da quelli delle action** (exiftool): ISO a 3-2-7-1 (Mini 4 Pro, Air 3), 3-2-9-1
+4. **Percorsi `djmd` dei droni** — *fatto il 25/12/2026* (`dji.SCHEMA_FIELDS`, dalle tabelle di exiftool 1.22, non provato
+   su clip vere; Mini 5 Pro e Matrice 4E restano senza esposizione perché i campi non sono noti). Il problema era: ISO a 3-2-7-1 (Mini 4 Pro, Air 3), 3-2-9-1
    (Pocket 3, Mavic 3 Pro, Mavic 4), 3-2-2-1 (Avata 2, Neo, Mavic 3); Kelvin a 3-2-32-1 (Mini 4 Pro, Air 3) o 3-2-24-1
    (Pocket 3, Mavic 4); su Mavic 3 il 3-2-6-1 è lo zoom. Oggi `FRAME_FIELDS` usa quelli dell'Action 4/5: sui droni
    l'ISO viene perso e il Kelvin può essere sbagliato se il valore cade nell'intervallo ammesso. Il percorso del modo
@@ -230,7 +231,7 @@ In ordine; ogni passo va fatto con test e aggiornando l'Atlante.
 
 1. **Curva D-Log2 e gamut D-Gamut2** con le costanti del §4 (curva 25, gamut 20, in coda): *fatto*; resta il confronto numerico
    con la CST di Resolve 21.1 su una rampa: se coincidono, le costanti sono confermate.
-2. **Tabella schema → percorsi** in `dji.py` (dalle tabelle di exiftool) invece dei percorsi fissi della Action.
+2. **Tabella schema → percorsi** in `dji.py` (dalle tabelle di exiftool) invece dei percorsi fissi della Action: *fatto*.
 3. **D-Log M per famiglia**: tenere Freeman per i droni; per Action 6 / 360 una curva misurata (tabelle a 513 punti o
    un fit), dopo aver controllato la licenza del repository di origine (oggi non dichiarata nel README).
 4. **Misura nostra** col metodo della §3d su ogni famiglia di camere. Servono le clip.

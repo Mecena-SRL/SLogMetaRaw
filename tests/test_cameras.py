@@ -131,6 +131,26 @@ class Cameras(unittest.TestCase):
         self.assertEqual(camera.camera_space(m), ('DJI D-Log M Gamut', 'D-Log M'))
         self.assertEqual(r['changes']['shutter_speed']['last'], (1, 99))   # sampled across the clip
 
+    def test_dji_drones_keep_iso_and_kelvin_in_other_fields(self):
+        """With the Osmo Action paths the ISO was lost, and on a Mavic 3 the zoom sat where the Kelvin is."""
+        def clip(schema, *frame_fields):
+            head = pb(1, pb(1, pb(1, schema) + pb(10, b'DJI X')))
+            frame = pb(3, pb(2, b''.join(pb(n, pb(1, v)) for n, v in frame_fields)))
+            # the schema is only in the first message: the later ones must still be read with it
+            m = extract.read_clip(self.mov('D.MP4', samples=[head + frame] + [frame] * 30))
+            return m['meta'], m['changes']
+        s60, f28 = bytes([1, 60]), bytes([28, 10])
+        for schema, frame, want in (
+                (b'dvtm_Air3.proto', ((7, 400.0), (10, s60), (11, f28), (32, 5200)), (400, (1, 60), 5200, 2.8)),
+                (b'dvtm_PP-101.proto', ((9, 200.0), (10, s60), (24, 5600)), (200, (1, 60), 5600, None)),
+                (b'dvtm_dji_neo.proto', ((2, 100.0), (4, s60), (6, 6000), (10, f28)), (100, (1, 60), 6000, 2.8)),
+                (b'dvtm_wm265e.proto', ((2, 800.0), (3, s60), (6, 3000.0)), (800, (1, 60), None, None)),
+                (b'dvtm_Mini5Pro.proto', ((3, 1600.0), (6, 5600)), (None, None, None, None))):
+            with self.subTest(schema=schema):
+                m, changes = clip(schema, *frame)
+                self.assertEqual(tuple(m.get(k) for k in ('iso', 'shutter_speed', 'white_balance_k', 'iris_fnumber')), want)
+                self.assertNotIn('iso', {k for k, c in changes.items() if c.get('first') != c.get('last')})
+
     def test_dji_other_colour_modes(self):
         m = extract.read_clip(self.mov('DJI_0002.MP4', samples=[djmd_sample(0, mode=9)]))['meta']
         self.assertEqual(camera.camera_space(m), ('Rec.2020', 'HLG'))
