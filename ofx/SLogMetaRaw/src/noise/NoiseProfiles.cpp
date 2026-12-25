@@ -78,6 +78,7 @@ const Camera kCameras[] = {
     { nullptr,  21, "LogC4",             6.1, 7.7, 800, 0,     0,     "derivata (ARRI ALEV-4)" },
     { nullptr,  22, "Log3G10",           3.5, 5.0, 800, 0,     0,     "stimata" },
     { nullptr,  23, "BMD Film Gen5",     3.5, 5.0, 400, 3200,  1250,  "stimata" },
+    { nullptr,  25, "D-Log 2",           2.0, 3.5, 100, 0,     0,     "stimata" },
     { nullptr,  24, "HLG",               2.0, 3.5, 0,   0,     0,     "stimata" },
 };
 const Camera kGenericCamera = { nullptr, -1, "camera log", 3.0, 4.5, 0, 0, 0, "stimata" };

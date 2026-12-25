@@ -6,7 +6,8 @@
 //        5 Rec.709 (BT.709 OETF), 6 sRGB, 7 SLog, 8 SLog2, 9 SLog3, 10 ACEScct,
 //        11 V-Log, 12 Apple Log, 13 D-Log M, 14 D-Log, 15 F-Log, 16 F-Log2, 17 N-Log, 18 C-Log2, 19 C-Log3,
 //        20 LogC3 (EI 800), 21 LogC4, 22 Log3G10, 23 BMD Film Gen5, 24 HLG (18% grey at 38%, BT.2408),
-//        25 Cineon (Kodak printing density: black 95, white 685, 0.002 D per code, negative gamma 0.6)
+//        25 D-Log 2 (DJI Osmo Pocket 4P), 26 Cineon (Kodak printing density: black 95, white 685, 0.002 D per code,
+//        negative gamma 0.6)
 // Codes 11+ are the other cameras' curves, each from its maker's published formula (sources in
 // docs/CAMERAS.md). Canon's and Apple's are defined on the legal range, the others on full code values.
 
@@ -74,6 +75,26 @@ SM_FN float sm_dlogm_enc(float y) {
     while (SM_DLOGM[i] <= l) i++;
     return ((float)i + (l - SM_DLOGM[i - 1]) / (SM_DLOGM[i] - SM_DLOGM[i - 1])) / 16.0f;
 }
+// DJI D-Log 2 (Osmo Pocket 4P, 2026): linear toe, pure log up to 18% grey (code 312/1023), then a log with offset that
+// ends at 475. Constants of the public IDT AJ3DVFX/dji-dlog2-to-aces-idt (MIT); DJI's document was not found
+// (docs/DJI_LOG.md, section 4). SM_DL2_K = 475 / (2^SM_DL2_E - 1).
+#define SM_DL2_CUT 0.148314799066323f
+#define SM_DL2_SLOPE 2.960935254549225f
+#define SM_DL2_LIN 0.028961695254132f
+#define SM_DL2_GREY 0.304985337243402f
+#define SM_DL2_C 0.059439398321493f
+#define SM_DL2_E 16.285770761945304f
+#define SM_DL2_K 0.005945570646f
+SM_FN float sm_dlog2_enc(float y) {
+    if (y < SM_DL2_LIN) return (y - SM_DL2_LIN) * SM_DL2_SLOPE + SM_DL2_CUT;
+    if (y < 0.18f) return SM_LOG2(y / 0.18f) * SM_DL2_C + SM_DL2_GREY;
+    return SM_LOG2(y / SM_DL2_K + 1.0f) / SM_DL2_E;
+}
+SM_FN float sm_dlog2_dec(float x) {
+    if (x < SM_DL2_CUT) return (x - SM_DL2_CUT) / SM_DL2_SLOPE + SM_DL2_LIN;
+    if (x < SM_DL2_GREY) return 0.18f * SM_EXP2((x - SM_DL2_GREY) / SM_DL2_C);
+    return SM_DL2_K * (SM_EXP2(SM_DL2_E * x) - 1.0f);
+}
 // Cineon: 300 codes per decade of exposure, linear 1 at code 685, 0 at code 95 (the offset keeps black at 0).
 #define SM_CINEON_OFF 0.010797752f   // 10^((95 - 685) / 300)
 SM_FN float sm_cineon_enc(float y) {
@@ -125,7 +146,8 @@ SM_FN float sm_encode(float y, int g) {
     if (g == 23) return y < 0.005f ? 8.283605932402494f * y + 0.09246575342465753f
                                    : 0.08692876065491224f * SM_LOG(y + 0.005494072432257808f) + 0.5300133392291939f;
     if (g == 24) return sm_hlg_enc(y);
-    if (g == 25) return sm_cineon_enc(y);
+    if (g == 25) return sm_dlog2_enc(y);
+    if (g == 26) return sm_cineon_enc(y);
     return y;
 }
 SM_FN float sm_decode(float x, int g) {
@@ -157,6 +179,7 @@ SM_FN float sm_decode(float x, int g) {
     if (g == 23) return x < 0.13388378308667f ? (x - 0.09246575342465753f) / 8.283605932402494f
                                                  : SM_EXP((x - 0.5300133392291939f) / 0.08692876065491224f) - 0.005494072432257808f;
     if (g == 24) return sm_hlg_dec(x);
-    if (g == 25) return sm_cineon_dec(x);
+    if (g == 25) return sm_dlog2_dec(x);
+    if (g == 26) return sm_cineon_dec(x);
     return x;
 }

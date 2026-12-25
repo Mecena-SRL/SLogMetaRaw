@@ -51,7 +51,7 @@ FULL_SCALE_GAMMAS = {
     'Scene Linear',
     # other cameras whose formula is written on full code values (black at code 95 to 128 of 1023);
     # Apple Log, C-Log2/3, D-Log M and HLG are legal-anchored and stay VIDEO
-    'V-Log', 'D-Log', 'F-Log', 'F-Log2', 'N-Log', 'LogC3', 'LogC4', 'Log3G10', 'BMD Film Gen5',
+    'V-Log', 'D-Log', 'D-Log 2', 'F-Log', 'F-Log2', 'N-Log', 'LogC3', 'LogC4', 'Log3G10', 'BMD Film Gen5',
 }
 # Sony NRT XML <Item name="CaptureGammaEquation"> values (lower case in the file).
 FULL_SCALE_XML_GAMMAS = {'s-log', 's-log2', 's-log3', 's-log3-cine', 'slog', 'slog2', 'slog3',
