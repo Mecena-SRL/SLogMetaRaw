@@ -39,8 +39,8 @@ SPACES = [  # order = DCTL codes = order of the "Color Space" menu
     ('RWG',   (0.780308, 0.304253), (0.121595, 1.493994), (0.095612, -0.084589), D65),
     ('BMDWG5', (0.7177215, 0.3171181), (0.2280410, 0.8615690), (0.1005841, -0.0820452), D65),
     ('DJIDLogM', (0.77139437, 0.31923769), (0.28305635, 0.72984994), (0.12338358, 0.02767739), D65),  # from the OA6 LUT
-    # deduced: D-Gamut2 -> AP0 matrix (4 digits) of the public IDT, CAT02 adaptation undone (docs/DJI_LOG.md, 4)
-    ('DGamut2', (0.7112, 0.2920), (0.2033, 0.7698), (0.0988, -0.0098), D65),
+    # primaries of DJI's own DCTL as transcribed by three independent sources (docs/DJI_LOG.md, 4)
+    ('DGamut2', (0.7347, 0.2653), (0.1600, 0.8400), (0.0900, -0.0800), D65),
 ]
 def matrices():
     out = []

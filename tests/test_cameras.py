@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Cameras other than Sony: synthetic MOV/MP4/MPEG files laid out as the real ones were (Panasonic DC-S5,
 Blackmagic Camera on iPhone 17 Pro, DJI Osmo Action 5 Pro, a DV camcorder), and the compatible reading."""
+import math
 import os
 import struct
 import sys
@@ -191,8 +192,8 @@ class Cameras(unittest.TestCase):
                                ('HLG2', ('HLG', 'Rec.2020')), ('Standard', (None, None))):
             self.assertEqual(vendors.find_log(text), expected, text)
 
-    def test_dlog2_matches_the_public_idt(self):
-        """Osmo Pocket 4P: read as D-Log its grey came out 1.3 stops dark. Nodes and matrix of the public IDT."""
+    def test_dlog2_curve(self):
+        """Osmo Pocket 4P: read as D-Log its grey came out 1.3 stops dark. Constants: docs/DJI_LOG.md, 4."""
         self.assertAlmostEqual(dm.decode1(312 / 1023, 25), 0.18, places=5)
         self.assertAlmostEqual(dm.decode1(64 / 1023, 25), 0.0, places=4)      # legal black
         self.assertAlmostEqual(dm.decode1(1.0, 25), 475.0, places=2)
@@ -201,11 +202,16 @@ class Cameras(unittest.TestCase):
             self.assertAlmostEqual((mid - lo) / (hi - mid), 1.0, delta=0.02)
         for i in range(1, 100):
             self.assertAlmostEqual(dm.encode1(dm.decode1(i / 100, 25), 25), i / 100, places=9)
-        idt = ((0.6788, 0.2163, 0.1049), (0.0437, 0.9329, 0.0234), (-0.0031, 0.0232, 0.9799))
-        for c in range(3):                                                    # Bradford here, CAT02 there: 0.005
-            rgb = [1.0 if i == c else 0.0 for i in range(3)]
-            for got, row in zip(dm.mul(dm.MATS[9][1], dm.mul(dm.MATS[20][0], rgb)), idt):
-                self.assertAlmostEqual(got, row[c], delta=0.005)
+        # the joins are exact only with the right digits: two transposed ones in a public IDT gave 1e-6 here
+        toe = dm.DL2_C * math.log2(dm.DL2_LIN / 0.18) + dm.DL2_GREY
+        self.assertAlmostEqual(toe, dm.DL2_CUT, places=13)
+        self.assertAlmostEqual(dm.DL2_C / (dm.DL2_LIN * math.log(2)), dm.DL2_SLOPE, places=11)
+
+    def test_dgamut2_primaries(self):
+        for c, xy in enumerate(((0.7347, 0.2653), (0.16, 0.84), (0.09, -0.08))):
+            x, y, z = dm.mul(dm.MATS[20][0], [1.0 if i == c else 0.0 for i in range(3)])
+            self.assertAlmostEqual(x / (x + y + z), xy[0], places=9)
+            self.assertAlmostEqual(y / (x + y + z), xy[1], places=9)
 
     def test_every_camera_name_has_a_plugin_code(self):
         for gamma, gamut in camera.CURVE_GAMUT.items():

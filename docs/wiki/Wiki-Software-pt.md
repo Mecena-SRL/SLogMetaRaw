@@ -2,7 +2,7 @@
 
 [English](Wiki-Software) · [Italiano](Wiki-Software-it) · [Español](Wiki-Software-es) · **Português** · [简体中文](Wiki-Software-zh) · [Home](Home-pt)
 
-> Versão **4.6.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
+> Versão **4.7.0** · macOS 12+ · DaVinci Resolve 20 / 21 · Sony XAVC `.MP4` / `.MXF`
 > Testado apenas no DaVinci Resolve Studio 21.1 no macOS.
 
 O Log MetaRaw lê os dados de gravação que as câmeras Sony escrevem em cada arquivo (Kelvin, tint, EI, objetiva, abertura, obturador, perfil de cor) e os usa dentro do DaVinci Resolve. O Resolve faz isso só com os MXF da FX6/FX9; nos MP4 da FX30, FX3, série a7 e a6000 ele ignora esses dados.
@@ -46,7 +46,7 @@ Os arquivos originais **nunca são modificados**: sem transcodificação, sem re
 
 ## 2. Instalação
 
-1. Baixe `SLogMetaRaw-4.6.0.dmg` em [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) e abra-o.
+1. Baixe `SLogMetaRaw-4.7.0.dmg` em [Releases](https://github.com/Mecena-SRL/SLogMetaRaw/releases) e abra-o.
 
    ![The DMG window](images/01-dmg.png)
 
@@ -70,7 +70,7 @@ Cada instalação começa limpa: o plugin e a biblioteca anteriores são substit
 | Cache por clipe (JSON) | `~/Library/Application Support/SLogMetaRaw/cache` |
 
 **Requisitos:** macOS 12 ou posterior, Apple silicon ou Intel, DaVinci Resolve 21 ou 20 (no Resolve 20: instale o Python 3 em python.org, ele não traz nenhum próprio).
-**Clipes:** Sony XAVC em `.MP4` ou `.MXF`, mais as câmeras de [docs/CAMERAS.md](https://github.com/Mecena-SRL/SLogMetaRaw/blob/main/docs/CAMERAS.md) (Panasonic V-Log, Apple Log, DJI D-Log e D-Log M e outras), cada uma com a confiabilidade da sua leitura. O script lê todos. Os nós revelam **S-Log3** (S-Gamut3.Cine ou S-Gamut3), **S-Log2**, **S-Log** (S-Gamut) e as curvas dessas câmeras. Desde a 3.2.0 o DJI D-Log M usa a curva medida numa Osmo Action 6 ([docs/DJI_LOG.md](https://github.com/Mecena-SRL/SLogMetaRaw/blob/main/docs/DJI_LOG.md)): para as outras câmeras DJI é a melhor estimativa, não uma calibração. Com um perfil desconhecido ficam neutros e avisam.
+**Clipes:** Sony XAVC em `.MP4` ou `.MXF`, mais as câmeras de [docs/CAMERAS.md](https://github.com/Mecena-SRL/SLogMetaRaw/blob/main/docs/CAMERAS.md) (Panasonic V-Log, Apple Log, DJI D-Log, D-Log 2 e D-Log M e outras), cada uma com a confiabilidade da sua leitura. O script lê todos. Os nós revelam **S-Log3** (S-Gamut3.Cine ou S-Gamut3), **S-Log2**, **S-Log** (S-Gamut) e as curvas dessas câmeras. Desde a 3.2.0 o DJI D-Log M usa a curva medida numa Osmo Action 6 ([docs/DJI_LOG.md](https://github.com/Mecena-SRL/SLogMetaRaw/blob/main/docs/DJI_LOG.md)): para as outras câmeras DJI é a melhor estimativa, não uma calibração. Com um perfil desconhecido ficam neutros e avisam.
 
 ---
 
@@ -146,7 +146,7 @@ O nó é **pontual**: cada pixel depende só de si mesmo. Nunca cria halos, e o 
 
 | Controle | O que faz |
 |---|---|
-| **Versão** (no topo) | Mostra `v4.6.0`. Uma vez por dia pergunta ao GitHub pela última release; se houver uma, mostra **🟢 v4.6.0 → 4.x.y** e um clique abre o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho. |
+| **Versão** (no topo) | Mostra `v4.7.0`. Uma vez por dia pergunta ao GitHub pela última release; se houver uma, mostra **🟢 v4.7.0 → 4.x.y** e um clique abre o download do instalador do seu sistema (`.dmg`, `.exe`, `.deb`/`.rpm`/`.run`). Nunca instala nada sozinho. |
 | **Camera** · **Rileggi metadata** (reler) | A câmera que foi lida. *Rileggi* relê o clipe, devolve cada controle aos valores da câmera e grava os metadados do clipe no Media Pool. Responde em cerca de 2 s. |
 | **Ripresa** (gravação) · **Decodifica** | *Clip* permite mudar os controles; *Camera metadata* trava-os nos valores de gravação |
 | **Bilanciamento** (balanço) · **Temperatura** · **Tint** | As shot ou um preset. Adaptação cromática Bradford em luz linear, a partir do branco registrado pela câmera |
@@ -431,7 +431,7 @@ Deixe Color Space/Gamma em **Timeline** no nó principal. Ative o *Definir tamb�
 
 ## 12. Atualizações e privacidade
 
-- Os **nós** perguntam ao GitHub pela última release no máximo uma vez por dia, em segundo plano. A requisição leva só a versão (`User-Agent: SLogMetaRaw/4.6.0`).
+- Os **nós** perguntam ao GitHub pela última release no máximo uma vez por dia, em segundo plano. A requisição leva só a versão (`User-Agent: SLogMetaRaw/4.7.0`).
 - O **script** só consulta quando você clica na versão dele.
 - Um clique apenas abre um link de download das releases do GitHub deste projeto. Nada é instalado sem você.
 

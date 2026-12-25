@@ -11,7 +11,7 @@ codice è cambiato.
 |---|---|---|---|---|
 | **D-Log** | log vero, 10 bit | **sì**, white paper DJI 2017 (X5S/X7) e 2022 (X9) | D-Gamut (ufficiale) | sì: *DJI D-Log* / *DJI D-Gamut* |
 | **D-Log M** | "log leggero" consumer, 10 bit | **no**, solo LUT → Rec.709 per camera | non pubblicato | **no** (né in 21.1) |
-| **D-Log2** | log nuovo (Osmo Pocket 4P, 2026), 10 bit | non trovato il documento; costanti esatte in un IDT pubblico | D-Gamut2 | **sì da 21.1**: *DJI D-Log2* / *D-Gamut2* (nomi esatti del menu da verificare) |
+| **D-Log2** | log nuovo (Osmo Pocket 4P, 2026), 10 bit | non trovato il documento; costanti dal DCTL DJI, trascritte da terzi | D-Gamut2 | **sì da 21.1**: *DJI D-Log2* / *D-Gamut2* (nomi esatti del menu da verificare) |
 | D-Cinelike | curva "flat" video, non log | no | non pubblicato (presumibilmente Rec.709) | no |
 | HLG | BT.2100 HLG | standard | Rec.2020 | sì |
 
@@ -149,25 +149,27 @@ Per ogni famiglia (action, 360, Pocket, droni): ISO fisso, WB fisso, nitidezza e
 ## 4. D-Log2 / D-Gamut2 (Osmo Pocket 4P, 2026)
 
 - **Resolve 21.1 lo supporta**: "DJI's D-Gamut2 and D-Log2" ([Blackmagic, 08/09/2026](https://www.blackmagicdesign.com/media/partial/release/20260908-03)).
-- White paper DJI non trovato. IDT pubblico ([AJ3DVFX/dji-dlog2-to-aces-idt](https://github.com/AJ3DVFX/dji-dlog2-to-aces-idt), MIT,
-  fonte delle costanti non dichiarata) con costanti a 15 cifre e grigio esattamente a 312/1023:
+- Nessun white paper. L'unico riferimento DJI è il CTL/DCTL ufficiale
+  (`https://www.dji.com/downloads/softwares/aces-workflow-dlog-2`), **non letto qui** (sito non raggiungibile dalla sessione).
+  Trascrizione usata: [aces-input-and-colorspaces #36](https://github.com/aces-aswf/aces-input-and-colorspaces/issues/36):
 
 ```
-log → lin:  y < 0.148314799066323 : (y - 0.148314799066323) / 2.960935254549225 + 0.028961695254132
-            y < 0.304985337243402 : 2^((y - 0.304985337243402) / 0.059439398321493 + log2(0.18))
+log → lin:  y < 0.148314799066323 : (y - 0.148314799066323) / 2.960935245492250 + 0.028961695254132
+            y < 0.304985337243402 : 2^((y - 0.304985337243402) / 0.059439938321493 + log2(0.18))
             altrimenti            : 475 / (2^16.285770761945304 - 1) * (2^(16.285770761945304 y) - 1)
-D-Gamut2 → AP0:  0.6788 0.2163 0.1049 / 0.0437 0.9329 0.0234 / -0.0031 0.0232 0.9799
+D-Gamut2:   R 0.7347 0.2653   G 0.1600 0.8400   B 0.0900 -0.0800   bianco D65; verso AP0 con CAT02
 ```
-- Verifiche fatte qui: segmenti continui (valore e pendenza a 0.1483), lineare 0 a codice **64/1023** (nero legale su
-  scala 0–1023), grigio 0.305 (≈ 31 IRE, come misurato da Gamut.io), massimo 475 = **+11,4 stop** sopra il grigio
-  (Gamut.io misura ~10 stop prima del clip, clip ~70 IRE a ISO 100 e ~94 IRE a ISO 1600).
-- Primarie **dedotte** dalla matrice (bianco ACES, quindi già adattate): R 0.711/0.292, G 0.210/0.766, B 0.093/−0.016.
-  Vicine a D-Gamut ma non uguali. Il bianco nativo di D-Gamut2 non è noto.
+- **Primarie**: le stesse in un articolo su Zhihu (visto in un riassunto di ricerca). Un'analisi indipendente (jackchou00.com, vista in un
+  riassunto di ricerca) dice che il blu è quello di D-Gamut e che rosso e verde stanno sul bordo di AP0: è così.
+- **Curva**: con queste cifre il raccordo a 0.1483 è continuo a 1e-15 in valore e 1e-11 in pendenza. L'IDT
+  [AJ3DVFX/dji-dlog2-to-aces-idt](https://github.com/AJ3DVFX/dji-dlog2-to-aces-idt) usato prima ha cifre invertite
+  (0.059439**39**8…, 2.9609352**54**…): raccordo a 1e-6. La sua matrice D-Gamut2 → AP0 (0.6788 0.2163 0.1049 / …) dà
+  primarie diverse (R 0.711/0.292, G 0.203/0.770, B 0.099/−0.010) e non è più usata.
+- Lineare 0 a codice **64/1023** (nero legale su scala 0–1023), grigio 0.305 (312/1023, ≈ 31 IRE, come misurato da
+  Gamut.io), massimo 475 = **+11,4 stop** sopra il grigio (Gamut.io misura ~10 stop prima del clip).
 - Solo obiettivo 1× della 4P, non in slow motion; ISO base 100, niente auto ISO. DJI dichiara 17 stop (sensore LOFIC).
-- **Adottate il 25/12/2026** (curva 25 *D-Log 2*, gamut 20 *D-Gamut2*). Prima una clip con "D-Log 2" nei metadata era letta
-  come D-Log 2017: grigio a 0.071 invece di 0.18, −1,3 stop. Pendenza continua anche a 0.305; matrice riletta dal file
-  originale. DJI pubblica un DCTL `Dlog2_DGamut2_to_ACES_AP0_cat02` (fonte secondaria, non letto): l'adattamento è quindi
-  CAT02 e le primarie diventano R 0.7112/0.2920, G 0.2033/0.7698, B 0.0988/−0.0098, entro 0,005 dalla matrice AP0.
+- **Adottate il 25/12/2026** (curva 25 *D-Log 2*, gamut 20 *D-Gamut2*), corrette lo stesso giorno prima della 4.7.0. Prima
+  una clip con "D-Log 2" nei metadata era letta come D-Log 2017: grigio a 0.071 invece di 0.18, −1,3 stop.
 - **Ancora da fare**: confronto con la CST di Resolve su una rampa e con il DCTL ufficiale (§7).
 
 ## 5. Camere

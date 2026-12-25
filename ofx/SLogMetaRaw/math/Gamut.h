@@ -6,7 +6,7 @@
 // codes: 0 DaVinci WG, 1 Rec.709, 2 Rec.2020, 3 P3 D65, 4 P3 D60, 5 P3 DCI, 6 S-Gamut,
 //        7 S-Gamut3, 8 S-Gamut3.Cine, 9 ACES AP0, 10 ACES AP1, 11 V-Gamut, 12 Apple Wide Gamut, 13 D-Gamut,
 //        14 Cinema Gamut, 15 ARRI WG3, 16 ARRI WG4, 17 RED WG, 18 BMD WG Gen5, 19 DJI D-Log M (estimated),
-//        20 D-Gamut2 (deduced from a public IDT)
+//        20 D-Gamut2 (DJI, docs/DJI_LOG.md)
 //        (all adapted to D65)
 
 SM_FN SMf3 sm_mul(SM_CPTR m, int o, SMf3 c) {

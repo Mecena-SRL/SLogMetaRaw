@@ -1,11 +1,12 @@
 # Changelog
 
-## Prossima versione (non rilasciata)
+## Log MetaRaw 4.7.0
 
 - **DJI D-Log 2 / D-Gamut2** (Osmo Pocket 4P): nuova curva e nuovo gamut nel Develop, nel Creative (*Ingresso (IDT)*) e
-  nel Noise. Prima una clip con "D-Log 2" nei metadata veniva letta come D-Log del 2017 e usciva 1,3 stop più scura. Le
-  costanti vengono da un IDT pubblico (MIT), perché un documento DJI non è stato trovato: non ancora confrontate con la
-  conversione di Resolve, né provate su una clip vera. Le voci nuove sono in fondo ai menu: i progetti salvati non cambiano.
+  nel Noise. Prima una clip con "D-Log 2" nei metadata veniva letta come D-Log del 2017 e usciva 1,3 stop più scura. DJI
+  non pubblica un white paper: curva e primarie vengono da trascrizioni pubbliche del suo DCTL per ACES, concordi fra
+  loro. Non ancora confrontate con la conversione di Resolve, né provate su una clip vera. Le voci nuove sono in fondo ai
+  menu: i progetti salvati non cambiano.
 - **Droni DJI e Osmo Pocket 3**: ISO, shutter, Kelvin e diaframma sono letti dal campo giusto per ogni modello (Air 3 e
   3S, Mini 4 Pro, Mavic 3, 3 Pro, Cine e 4 Pro, Avata 2, Neo, Matrice 30, Pocket 3). Prima l'ISO mancava e il Kelvin
   poteva essere un altro dato. Percorsi dalle tabelle di ExifTool, non ancora provati su clip vere.
